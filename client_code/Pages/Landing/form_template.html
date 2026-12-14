@@ -1,0 +1,97 @@
+<anvil-form layout="ArviOffice.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-landing ao-landing">
+      <section class="lp-hero ao-hero">
+        <div class="ui-wrap ao-hero-in">
+          <div class="ao-hero-copy">
+            <h1>Thirteen tools for running a small business. <span class="ao-h-accent">One front desk.</span></h1>
+            <p class="lp-lead">ArviOffice is the lobby for a small studio's business software: bookings for restaurants, hotels and studios, rental books for landlords, HR, forms, an agile board, customer feedback, compliance checklists and website robots. Each app has its own address, so you go straight to the one you need.</p>
+            <div class="lp-cta">
+              <anvil-component type="Button" name="browse_button" prop:text="See the directory" prop:role='["btn", "btn-primary", "btn-lg", "ic-arrow"]'></anvil-component>
+              <a class="ui-btn lg" href="#auth/signup">Create an account</a>
+            </div>
+            <p class="ao-hero-note">Every app runs in the browser. Pick a name on the board to go there.</p>
+          </div>
+          <nav class="ao-board" aria-label="Directory of all thirteen apps">
+            <div class="ao-board-head" aria-hidden="true"><span>Suite</span><span>Directory</span></div>
+            <anvil-component type="RepeatingPanel" name="board_panel" prop:item_template="ArviOffice.Items.Tile" prop:role='["ao-board-rows"]'></anvil-component>
+            <div class="ao-board-foot" aria-hidden="true">arvioffice.com</div>
+          </nav>
+        </div>
+      </section>
+
+      <section class="lp-section ao-addr-section">
+        <div class="ui-wrap ao-addr">
+          <div>
+            <h2>Every app has its own address</h2>
+            <p>Most apps live at their name in front of arvioffice.com, like fillfox.arvioffice.com or hr.arvioffice.com. Short versions work too: arvioffice.com/forms, /people or /rent send you to the right app, easy to put in an email signature.</p>
+            <h3 class="ao-own-h">Six apps kept their own domain</h3>
+            <ul class="ao-own">
+              <li><a href="/planplate">planplate.com</a></li>
+              <li><a href="/arvistay">arvistay.com</a></li>
+              <li><a href="/prepsto">prepsto.com</a></li>
+              <li><a href="/clearstone">appclearstone.com</a></li>
+              <li><a href="/vitalrpa">vitalrpa.com</a></li>
+              <li><a href="/robointern">robointern.com</a></li>
+            </ul>
+          </div>
+          <div class="ao-addr-demo" aria-hidden="true">
+            <div class="ao-addr-line"><span class="ao-addr-from">arvioffice.com/<b>forms</b></span><i class="ic ic-arrow"></i><span class="ao-addr-to"><b>fillfox</b>.arvioffice.com</span></div>
+            <div class="ao-addr-line"><span class="ao-addr-from">arvioffice.com/<b>people</b></span><i class="ic ic-arrow"></i><span class="ao-addr-to"><b>hr</b>.arvioffice.com</span></div>
+            <div class="ao-addr-line"><span class="ao-addr-from">arvioffice.com/<b>restaurant</b></span><i class="ic ic-arrow"></i><span class="ao-addr-to"><b>planplate</b>.com</span></div>
+            <div class="ao-addr-line"><span class="ao-addr-from">arvioffice.com/<b>feedback</b></span><i class="ic ic-arrow"></i><span class="ao-addr-to"><b>prepsto</b>.com</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section ao-list-section">
+        <div class="ui-wrap" anvil:name="apps_wrap">
+          <div class="ao-list-head">
+            <h2>The apps</h2>
+            <div class="ui-seg ao-sections" role="group" aria-label="Show apps for">
+              <anvil-component type="Button" name="s_all" prop:text="Everything" prop:role='["seg", "on"]'></anvil-component>
+              <anvil-component type="Button" name="s_crm" prop:text="Customers & bookings" prop:role='["seg"]'></anvil-component>
+              <anvil-component type="Button" name="s_tools" prop:text="Business tools" prop:role='["seg"]'></anvil-component>
+            </div>
+          </div>
+          <anvil-component type="Label" name="list_count" prop:role='["fine-print", "ao-count"]'></anvil-component>
+          <anvil-component type="RepeatingPanel" name="app_panel" prop:item_template="ArviOffice.Items.AppCard" prop:role='["ao-apps"]'></anvil-component>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap ao-how">
+          <h2>How it works</h2>
+          <dl class="ao-how-list">
+            <div><dt>Customers &amp; bookings</dt><dd>PlanPlate, ArviStay, Health Booker and Good Landlord are where a business meets its customers: guests, diners, students and tenants book, pay and write to you there.</dd></div>
+            <div><dt>Business tools</dt><dd>The rest is for the team itself: people and hiring, forms, an agile board, a spreadsheet turned into an app, feedback, compliance, website robots and machine learning.</dd></div>
+            <div><dt>Each app keeps its own account</dt><dd>Sign up inside the app you want to use. Your data stays in that app, and each one has its own Privacy &amp; Terms.</dd></div>
+            <div><dt>Made by one small studio</dt><dd>The same people in Montréal build all thirteen and read every message sent through Submit feedback.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>Questions</h2></div>
+          <div class="lp-faq">
+            <details><summary>What does it cost?</summary><p>Every app can be opened and tried for free in the browser. When an app charges for something, it says so on its own pages before you pay.</p></details>
+            <details><summary>Do I need one account for everything?</summary><p>Not yet. Each app is separate and keeps its own account, so sign up inside the app you want to use.</p></details>
+            <details><summary>Why do some apps have a different domain?</summary><p>PlanPlate, ArviStay, Prepsto, Clearstone, VitalRPA and RoboIntern already had their own names on the web, so they kept them. ArviOffice lists them, and the short addresses (arvioffice.com/restaurant and friends) still work.</p></details>
+            <details><summary>Can you build something for my business?</summary><p>Yes. Custom apps are made by the same studio at addanapp.com, starting with a free call.</p></details>
+            <details><summary>Something isn't working</summary><p>Use Submit feedback at the bottom of this page, or inside the app. Every message is read.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap">
+          <div class="lp-band ao-band">
+            <div><h2>Not sure where to start?</h2><p>Running a restaurant: PlanPlate. Renting out a flat: Good Landlord. Hiring your fifth person: HR Platform.</p></div>
+            <a class="ui-btn lg" href="/fillfox">Make a form in Fillfox</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

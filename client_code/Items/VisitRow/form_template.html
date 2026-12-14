@@ -1,0 +1,7 @@
+<div class="ad-table ad-visit-row">
+  <anvil-component type="Label" name="name" prop:role='["strong"]' bind:text="self.item['name']"></anvil-component>
+  <anvil-component type="Label" name="short" prop:role='["ad-email"]' bind:text="'/' + self.item['key'] + '  /' + self.item['alias']"></anvil-component>
+  <anvil-component type="Label" name="target" prop:role='["ad-email"]' bind:text="self.item['target']"></anvil-component>
+  <anvil-component type="Label" name="month" prop:role='["num"]' bind:text="str(self.item['month'])"></anvil-component>
+  <anvil-component type="Label" name="total" prop:role='["num"]' bind:text="str(self.item['total'])"></anvil-component>
+</div>

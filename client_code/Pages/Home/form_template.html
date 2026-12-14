@@ -1,0 +1,13 @@
+<anvil-form layout="ArviOffice.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap">
+      <div class="ui-page-head">
+        <div>
+          <anvil-component type="Label" name="hello" prop:role='["page-title"]' prop:text="Your apps"></anvil-component>
+          <p class="muted">Each app opens at its own address and keeps its own account.</p>
+        </div>
+      </div>
+      <anvil-component type="RepeatingPanel" name="app_panel" prop:item_template="ArviOffice.Items.AppCard" prop:role='["ao-apps"]'></anvil-component>
+    </div>
+  </anvil-block>
+</anvil-form>

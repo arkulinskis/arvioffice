@@ -1,0 +1,11 @@
+<a href="#landing" class="ao-app">
+  <div class="ao-app-top">
+    <anvil-component type="Label" name="suite" prop:role='["ao-suite"]' bind:text="'Suite ' + self.item['suite']"></anvil-component>
+    <anvil-component type="Label" name="kind" prop:role='["ao-kind"]' bind:text="self.item['kind']"></anvil-component>
+    <anvil-component type="Label" name="badge" prop:role='["ao-badge"]' bind:text="self.item['badge']"></anvil-component>
+  </div>
+  <h3 class="ao-app-name"><anvil-component type="Label" name="name" bind:text="self.item['name']"></anvil-component></h3>
+  <anvil-component type="Label" name="line" prop:role='["ao-line"]' bind:text="self.item['line']"></anvil-component>
+  <anvil-component type="Label" name="who" prop:role='["ao-who"]' bind:text="'For: ' + self.item['who']"></anvil-component>
+  <span class="ao-app-go"><anvil-component type="Label" name="addr" prop:role='["ao-addr"]' bind:text="self.item['addr']"></anvil-component><i class="ic ic-arrow" aria-hidden="true"></i></span>
+</a>
