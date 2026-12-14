@@ -429,15 +429,43 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: 'Thirteen business apps from one small studio: bookings for restaurants, hotels and studios, rental books,
-    HR, forms, an agile board, feedback, compliance and website robots.'
-  logo_img: asset:icon-512.png
-  title: 'ArviOffice: 13 business apps, one front desk'
+  description: "Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots."
+  logo_img: "asset:icon-512.png"
+  title: "ArviOffice: 13 business apps, one front desk"
 name: ArviOffice
 native_deps:
   head_html: |
     <script src="_/theme/legal-kit.js?v=b082df0318"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/arvioffice.json and run seo.py, not here) -->
+    <link rel="canonical" href="https://arvioffice.com/">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="keywords" content="small business software, restaurant reservation system, hotel website builder, yoga studio booking software, landlord rent tracking app, HR software for small business, free form builder, agile board for AI agents, Excel to web app, customer feedback widget, compliance checklist SOC 2 HIPAA, website uptime monitoring">
+    <meta name="author" content="Arkvital">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ArviOffice">
+    <meta property="og:title" content="ArviOffice: 13 business apps, one front desk">
+    <meta property="og:description" content="Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots.">
+    <meta property="og:locale" content="en_CA">
+    <meta property="og:url" content="https://arvioffice.com/">
+    <meta property="og:image" content="https://arvioffice.com/_/theme/og-image.png">
+    <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ArviOffice: Thirteen tools for running a small business. One front desk.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ArviOffice: 13 business apps, one front desk">
+    <meta name="twitter:description" content="Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots.">
+    <meta name="twitter:image" content="https://arvioffice.com/_/theme/og-image.png">
+    <link rel="alternate" type="text/plain" title="ArviOffice for AI assistants" href="https://arvioffice.com/llms.txt">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://arvioffice.com/#app", "name": "ArviOffice", "url": "https://arvioffice.com/", "description": "Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots.", "image": "https://arvioffice.com/_/theme/og-image.png", "inLanguage": "en", "publisher": {"@id": "https://arkvital.com/#org"}, "keywords": "small business software, restaurant reservation system, hotel website builder, yoga studio booking software, landlord rent tracking app, HR software for small business, free form builder, agile board for AI agents, Excel to web app, customer feedback widget, compliance checklist SOC 2 HIPAA, website uptime monitoring", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CAD"}, "audience": {"@type": "Audience", "audienceType": "Owners and teams of small businesses: restaurants, hotels, studios, landlords, agencies and software startups"}}, {"@type": "WebSite", "@id": "https://arvioffice.com/#site", "url": "https://arvioffice.com/", "name": "ArviOffice", "publisher": {"@id": "https://arkvital.com/#org"}}, {"@type": "Organization", "@id": "https://arkvital.com/#org", "name": "Arkvital", "url": "https://arkvital.com", "email": "arkvital@outlook.com", "address": {"@type": "PostalAddress", "addressLocality": "Montreal", "addressRegion": "QC", "addressCountry": "CA"}}]}</script>
+    <noscript><div class="seo-noscript">
+    <h1>ArviOffice: 13 business apps, one front desk</h1>
+    <p>Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots.</p>
+    <p>ArviOffice is the front desk for thirteen business apps from one small studio in Montréal. For customers and bookings: PlanPlate runs restaurant reservations, floor plans and menus, ArviStay makes websites for small hotels, ArviBook books yoga classes across studios and Good Landlord keeps rental books and fair tenant records. Business tools: HR Platform for people and hiring, AutoAgile for crews of human and AI developers, Fillfox for forms, Sheetsmith to turn an Excel workbook into a web app, Prepsto for customer feedback, Clearstone for compliance checklists, VitalRPA for website robots, RoboIntern to pick machine-learning models and ML Showcase with 52 machine learning demos.</p>
+    <p>Most apps live at their name in front of arvioffice.com, for example fillfox.arvioffice.com or hr.arvioffice.com, and short links such as arvioffice.com/forms or arvioffice.com/people lead to the right app. Six apps kept their own domain: planplate.com, arvistay.com, prepsto.com, appclearstone.com, vitalrpa.com and robointern.com.</p>
+    <p>Who it's for: Owners and teams of small businesses: restaurants, hotels, studios, landlords, agencies and software startups</p>
+    <h2>What it does</h2><ul><li>Thirteen business apps on one lobby directory, each at its own address</li><li>Two sections: customers and bookings, and business tools</li><li>Short links: arvioffice.com/forms, /people, /rent, /restaurant and more</li><li>Links to the six apps with their own domain: planplate.com, arvistay.com, prepsto.com, appclearstone.com, vitalrpa.com, robointern.com</li><li>Everything runs in the browser</li></ul>
+    <h2>Questions</h2><h3>What does ArviOffice cost?</h3><p>Every app can be opened and tried for free in the browser. When an app charges for something, it says so on its own pages before you pay.</p><h3>Do I need one account for everything?</h3><p>Not yet. Each app is separate and keeps its own account.</p><h3>Why do some apps have a different domain?</h3><p>PlanPlate, ArviStay, Prepsto, Clearstone, VitalRPA and RoboIntern already had their own names on the web, so they kept them. ArviOffice lists them, and short links like arvioffice.com/restaurant still work.</p>
+    <p><a href="https://arvioffice.com/about">About ArviOffice</a> &middot; <a href="https://arvioffice.com/llms.txt">ArviOffice for AI assistants</a> &middot; Made by <a href="https://arkvital.com">Arkvital</a>, Montreal, Canada. ArviOffice needs JavaScript in your browser.</p>
+    </div></noscript>
     <!-- seo:end -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f4f1ea">

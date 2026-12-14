@@ -15,59 +15,59 @@ except ImportError:  # seo.py imports this file outside Anvil to render previews
 
 SEO = {
  "name": "ArviOffice",
- "title": "ArviOffice: 15 browser games and toys, one address each",
- "tagline": "Fifteen little games. One toy box.",
- "description": "Fifteen browser games and playful toys from one small studio: arcade, party, VR workouts, music and cartoon makers, each at its own address.",
+ "title": "ArviOffice: 13 business apps, one front desk",
+ "tagline": "Thirteen tools for running a small business. One front desk.",
+ "description": "Thirteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and website robots.",
  "keywords": [
-  "free browser games",
-  "online party game with friends",
-  "video call mafia game",
-  "VR workout game Meta Quest",
-  "piano learning game",
-  "kids photo scavenger hunt",
-  "life simulation game real map",
-  "music maker in the browser",
-  "cartoon maker for kids",
-  "visual novel maker",
-  "virtual campfire",
-  "tai chi for beginners online"
+  "small business software",
+  "restaurant reservation system",
+  "hotel website builder",
+  "yoga studio booking software",
+  "landlord rent tracking app",
+  "HR software for small business",
+  "free form builder",
+  "agile board for AI agents",
+  "Excel to web app",
+  "customer feedback widget",
+  "compliance checklist SOC 2 HIPAA",
+  "website uptime monitoring"
  ],
  "type": "WebSite",
- "category": "GameApplication",
- "audience": "Families, kids with a grown-up, friends looking for a party game, VR owners and anyone who wants something playful in the browser",
+ "category": "BusinessApplication",
+ "audience": "Owners and teams of small businesses: restaurants, hotels, studios, landlords, agencies and software startups",
  "about": [
-  "ArviOffice is the home of fifteen browser games and playful toys from one small studio in Montréal. City Fun Time rebuilds your real neighbourhood in 3D as a life sim, Busy Bun is an arcade adventure for a little bao bun, Doremi Road is a piano-learning game and QuickyBricks is a silly game of squishy cubes for little kids. Mafia Camp is a video party game for 3 to 10 friends and PhotoHunt turns a birthday into a photo scavenger hunt. Snackpuncher is a VR punching quest, PoundFighter a micro-workout monster game and Subsudo a virtual fight club. Humbeat makes songs from your humming, ToonyLoony and VRtoToon make cartoons, ImgNovella makes visual novels, Campfire is a live campfire and Tai Chi Please is gentle morning tai chi.",
-  "Most games live at their name in front of arvioffice.com, for example mafiacamp.arvioffice.com or campfire.arvioffice.com, and short links such as arvioffice.com/mafia or arvioffice.com/fire lead to the right game. Six games kept their own domain: busybun.com, doremiroad.com, quickybricks.com, poundfighter.com, subsudo.com and toonyloony.com."
+  "ArviOffice is the front desk for thirteen business apps from one small studio in Montréal. For customers and bookings: PlanPlate runs restaurant reservations, floor plans and menus, ArviStay makes websites for small hotels, ArviBook books yoga classes across studios and Good Landlord keeps rental books and fair tenant records. Business tools: HR Platform for people and hiring, AutoAgile for crews of human and AI developers, Fillfox for forms, Sheetsmith to turn an Excel workbook into a web app, Prepsto for customer feedback, Clearstone for compliance checklists, VitalRPA for website robots, RoboIntern to pick machine-learning models and ML Showcase with 52 machine learning demos.",
+  "Most apps live at their name in front of arvioffice.com, for example fillfox.arvioffice.com or hr.arvioffice.com, and short links such as arvioffice.com/forms or arvioffice.com/people lead to the right app. Six apps kept their own domain: planplate.com, arvistay.com, prepsto.com, appclearstone.com, vitalrpa.com and robointern.com."
  ],
  "features": [
-  "Fifteen games and toys on one wall, each at its own address",
-  "Short links: arvioffice.com/mafia, /city, /fire, /bun and more",
-  "Game list sorted into shelves: play, party, move, make and unwind",
-  "Links to the six games with their own domain: busybun.com, doremiroad.com, quickybricks.com, poundfighter.com, subsudo.com, toonyloony.com",
-  "Works in the browser on phone, tablet or computer; VR games also play on a Meta Quest"
+  "Thirteen business apps on one lobby directory, each at its own address",
+  "Two sections: customers and bookings, and business tools",
+  "Short links: arvioffice.com/forms, /people, /rent, /restaurant and more",
+  "Links to the six apps with their own domain: planplate.com, arvistay.com, prepsto.com, appclearstone.com, vitalrpa.com, robointern.com",
+  "Everything runs in the browser"
  ],
  "faq": [
   [
-   "Is ArviOffice free?",
-   "Every game opens for free in the browser. If a game sells anything extra, it says so clearly on its own pages before you pay."
+   "What does ArviOffice cost?",
+   "Every app can be opened and tried for free in the browser. When an app charges for something, it says so on its own pages before you pay."
   ],
   [
    "Do I need one account for everything?",
-   "Not yet. Each game is its own app and keeps its own account."
+   "Not yet. Each app is separate and keeps its own account."
   ],
   [
-   "Why do some games have a different domain?",
-   "Busy Bun, Doremi Road, QuickyBricks, PoundFighter, Subsudo and ToonyLoony already had their own names on the web, so they kept them. ArviOffice links to them, and short links like arvioffice.com/bun still work."
+   "Why do some apps have a different domain?",
+   "PlanPlate, ArviStay, Prepsto, Clearstone, VitalRPA and RoboIntern already had their own names on the web, so they kept them. ArviOffice lists them, and short links like arvioffice.com/restaurant still work."
   ]
  ],
  "free": True,
  "site": "https://arvioffice.com",
- "updated": "2026-12-09",
+ "updated": "2026-12-13",
  "icon": "icon-512.png",
  "colors": {
-  "bg": "#fff7ec",
+  "bg": "#f4f1ea",
   "ink": "#16181d",
-  "brand": "#cc3c0c",
+  "brand": "#24543c",
   "on": "#ffffff"
  }
 }
@@ -81,10 +81,6 @@ VERIFY = {
  "/BingSiteAuth.xml": [
   "application/xml; charset=utf-8",
   "<?xml version=\"1.0\"?>\n<users>\n\t<user>96898D70AB82EDA558D871F6AA728E5B</user>\n</users>\n"
- ],
- "/googlebb4ee84a0f39aa63.html": [
-  "text/html; charset=utf-8",
-  "google-site-verification: googlebb4ee84a0f39aa63.html"
  ]
 }
 
