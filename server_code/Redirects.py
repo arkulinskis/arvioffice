@@ -1,8 +1,8 @@
 """The redirector: arvioffice.com/<key> or /<alias> -> the app's address (302, counted per day).
 
-An app's address is https://<sub>.arvioffice.com/, or its own domain for the six that kept one (prepsto.com, ...).
-While the subdomains aren't connected in Anvil, the hub sends visitors to those apps' .anvil.app addresses instead
-(the default here, "anvil"); an admin flips it to "subdomain" in Admin -> Apps once the certificates work.
+An app's address is https://<sub>.arvioffice.com/, or its own domain for the seven that kept one (prepsto.com, ...).
+The default is "subdomain" (all certificates work since 2026-12-18); an admin can switch to the apps' .anvil.app
+addresses in Admin -> Apps ("anvil").
 Own-domain apps always go to their domain. Keys, aliases, subdomains and domains match client_code/catalog.py (tested).
 """
 import datetime as dt
@@ -18,7 +18,7 @@ DOMAIN = "arvioffice.com"
 APPS = {
     "planplate": ("restaurant", "PlanPlate", None, "planplate.com", None),
     "arvistay": ("hotel", "ArviStay", None, "arvistay.com", None),
-    "healthbooker": ("yoga", "Health Booker", "healthbooker", None, "https://health-booker.anvil.app"),
+    "healthbooker": ("yoga", "ArviBook", None, "arvibook.com", None),
     "goodlandlord": ("rent", "Good Landlord", "goodlandlord", None, "https://good-landlord.anvil.app"),
     "hr": ("people", "HR Platform", "hr", None, "https://hr-platform.anvil.app"),
     "autoagile": ("agile", "AutoAgile", "autoagile", None, "https://autoagile.anvil.app"),
@@ -29,13 +29,14 @@ APPS = {
     "vitalrpa": ("uptime", "VitalRPA", None, "vitalrpa.com", None),
     "robointern": ("models", "RoboIntern", None, "robointern.com", None),
     "ml": ("demos", "ML Showcase", "ml", None, "https://mlshowcase.anvil.app"),
+    "tickerdesk": ("markets", "Ticker Desk", "tickerdesk", None, "https://tickerdesk.anvil.app"),
 }
 MODES = ("subdomain", "anvil")
 
 
 def mode():
-    m = C.get_setting("redirect_mode", "anvil")
-    return m if m in MODES else "anvil"
+    m = C.get_setting("redirect_mode", "subdomain")
+    return m if m in MODES else "subdomain"
 
 
 def target(key, how=None):

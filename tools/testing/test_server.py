@@ -149,11 +149,11 @@ assert all(bool(home) != bool(sub) and bool(sub) == bool(url) for _, _, sub, hom
 for key, (alias, name, sub, home, url) in R.APPS.items():
     for path in ("/" + key, "/" + alias):
         assert path in ENDPOINTS, path
-# default: the .anvil.app addresses (the subdomains have no certificates yet)
+# default: the subdomains (all certificates work since 2026-12-18)
 r = ENDPOINTS["/fillfox"]()
-assert r.status == 302 and r.headers["Location"] == "https://fillfox.anvil.app/", "default mode is the .anvil.app address"
+assert r.status == 302 and r.headers["Location"] == "https://fillfox.arvioffice.com/", "default mode is the subdomain"
 r = ENDPOINTS["/people"]()
-assert r.headers["Location"] == "https://hr-platform.anvil.app/", "aliases go to the same place"
+assert r.headers["Location"] == "https://hr.arvioffice.com/", "aliases go to the same place"
 assert ENDPOINTS["/restaurant"]().headers["Location"] == "https://planplate.com/", "own-domain apps go to their domain"
 assert T.clicks.get(app="fillfox")["n"] == 1 and T.clicks.get(app="hr")["n"] == 1
 ENDPOINTS["/forms"]()
@@ -163,17 +163,21 @@ as_user(ana)
 assert denied("admin_apps") and denied("set_redirect_mode", "subdomain")
 as_user(admin)
 d = call("admin_apps")
-assert d["mode"] == "anvil" and d["month"] == 4 and d["total"] == 5
+assert d["mode"] == "subdomain" and d["month"] == 4 and d["total"] == 5
 row = [a for a in d["apps"] if a["key"] == "fillfox"][0]
-assert row["month"] == 2 and row["total"] == 3 and row["target"] == "fillfox.anvil.app"
+assert row["month"] == 2 and row["total"] == 3 and row["target"] == "fillfox.arvioffice.com"
 bad(call("set_redirect_mode", "elsewhere"))
+ok(call("set_redirect_mode", "anvil"))
+assert ENDPOINTS["/people"]().headers["Location"] == "https://hr-platform.anvil.app/", "anvil mode uses the .anvil.app address"
 ok(call("set_redirect_mode", "subdomain"))
 assert ENDPOINTS["/people"]().headers["Location"] == "https://hr.arvioffice.com/", "subdomain mode uses <sub>.arvioffice.com"
 assert ENDPOINTS["/demos"]().headers["Location"] == "https://ml.arvioffice.com/"
 assert ENDPOINTS["/feedback"]().headers["Location"] == "https://prepsto.com/", "own domains ignore the mode"
-assert call("admin_overview")["visits"] == 7
+assert call("admin_overview")["visits"] == 8
 ok(call("set_redirect_mode", "subdomain"))
 assert ENDPOINTS["/sheetsmith"]().headers["Location"] == "https://sheetsmith.arvioffice.com/"
+assert ENDPOINTS["/yoga"]().headers["Location"] == "https://arvibook.com/", "ArviBook keeps its own domain"
+assert ENDPOINTS["/markets"]().headers["Location"] == "https://tickerdesk.arvioffice.com/"
 
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:

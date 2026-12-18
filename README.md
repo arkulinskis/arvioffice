@@ -1,8 +1,8 @@
 # ArviOffice
 
-The front desk of ArviOffice (arvioffice.com), the business-apps brand: one page that lists thirteen business apps in
+The front desk of ArviOffice (arvioffice.com), the business-apps brand: one page that lists fourteen business apps in
 two sections (Customers & bookings, Business tools) and sends visitors to each app's own address. Seven apps live on a
-subdomain (`<sub>.arvioffice.com`); six kept their own domain (planplate.com, arvistay.com, prepsto.com,
+subdomain (`<sub>.arvioffice.com`); seven kept their own domain (planplate.com, arvistay.com, arvibook.com, prepsto.com,
 appclearstone.com, vitalrpa.com, robointern.com) and the hub names and links that domain. Each app is its own Anvil
 app; this one is the hub and the redirector. Built on [Anvil](https://anvil.works) as native Anvil Forms (Python + HTML
 templates, a layout, custom components, RepeatingPanels). Made 2026-12-13 from the ArviFun hub.
@@ -14,7 +14,7 @@ templates, a layout, custom components, RepeatingPanels). Made 2026-12-13 from t
 
 **Visitors**
 - Landing: a lobby directory board (hero: a felt-green letter board with suite numbers by floor, 1 Customers,
-  2 Team, 3 Quality, 4 Lab; each line opens the app), a short-address explainer with the six own domains listed, the
+  2 Team, 3 Quality, 4 Lab; each line opens the app), a short-address explainer with the seven own domains listed, the
   app list with section filters (Everything, Customers & bookings, Business tools), how it works, FAQ.
 - Short addresses: `arvioffice.com/<key>` and `arvioffice.com/<alias>` answer with a 302 to the app's address (server
   routes in `server_code/Redirects.py`). `arvioffice.com/#<key or alias>` works too (router.py hands it to the route).
@@ -23,7 +23,7 @@ templates, a layout, custom components, RepeatingPanels). Made 2026-12-13 from t
 |---|---|---|---|---|---|
 | 101 | PlanPlate | Customers & bookings | planplate.com (own domain) | /restaurant | - |
 | 102 | ArviStay | Customers & bookings | arvistay.com (own domain) | /hotel | - |
-| 103 | Health Booker | Customers & bookings | healthbooker.arvioffice.com | /yoga | health-booker.anvil.app |
+| 103 | ArviBook | Customers & bookings | arvibook.com (own domain) | /yoga | - |
 | 104 | Good Landlord | Customers & bookings | goodlandlord.arvioffice.com | /rent | good-landlord.anvil.app |
 | 201 | HR Platform | Business tools | hr.arvioffice.com | /people | hr-platform.anvil.app |
 | 202 | AutoAgile | Business tools | autoagile.arvioffice.com | /agile | autoagile.anvil.app |
@@ -34,12 +34,12 @@ templates, a layout, custom components, RepeatingPanels). Made 2026-12-13 from t
 | 303 | VitalRPA | Business tools | vitalrpa.com (own domain) | /uptime | - |
 | 401 | RoboIntern | Business tools | robointern.com (own domain) | /models | - |
 | 402 | ML Showcase | Business tools | ml.arvioffice.com | /demos | mlshowcase.anvil.app |
+| 403 | Ticker Desk | Business tools | tickerdesk.arvioffice.com | /markets | tickerdesk.anvil.app |
 
 **Admins**
 - Admin -> Apps: visits per app (last 30 days, all time; one row per app per day in table `clicks`, no personal
-  data) and the switch **Subdomains / .anvil.app addresses** (setting `redirect_mode`). The default is the .anvil.app
-  addresses, because the subdomains had no certificates when the hub was made; switch to Subdomains once every
-  subdomain app shows a working certificate. Own-domain apps always go to their domain.
+  data) and the switch **Subdomains / .anvil.app addresses** (setting `redirect_mode`). The default is Subdomains
+  (every subdomain has a working certificate since 2026-12-18); the .anvil.app switch is a fallback. Own-domain apps always go to their domain.
 - The template's admin tabs: overview, feedback inbox (old), users, demo data (demo people only).
 
 **Adding an app:** add it to `client_code/catalog.py` (APPS, directory order; `sub` = subdomain or None, `home` = own
@@ -91,7 +91,7 @@ git push origin master                   # deploy
 ## Project layout
 
 ```
-client_code/    catalog.py (the thirteen apps), startup.py, router.py, state.py, auth.py, legal.py; Layouts/Shell, Pages/*, Components/*, Items/*, Dialogs/*
+client_code/    catalog.py (the fourteen apps), startup.py, router.py, state.py, auth.py, legal.py; Layouts/Shell, Pages/*, Components/*, Items/*, Dialogs/*
 server_code/    common.py, Redirects.py (routes + visit counts), Accounts.py, Admin.py, DemoData.py, Feedback.py, SchemaCheck.py, legal_server.py
 theme/assets/   app.css, icons.css (generated), app-kit.js, theme.css (spinner), icon.svg + PNG icons
 tools/          check.py, assets.py, build_icons.py, make_icons.py, ui_test.py + ui/, live/drive.mjs, testing/

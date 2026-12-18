@@ -1,6 +1,6 @@
-"""The thirteen ArviOffice apps, in directory order (the landing's lobby board and app list draw from this).
+"""The fourteen ArviOffice apps, in directory order (the landing's lobby board and app list draw from this).
 
-Each app is its own Anvil app. Seven live on an arvioffice.com subdomain (https://<sub>.arvioffice.com); six keep the
+Each app is its own Anvil app. Seven live on an arvioffice.com subdomain (https://<sub>.arvioffice.com); seven keep the
 domain they already had (prepsto.com, planplate.com, ...), and ArviOffice lists that domain. Short addresses on the
 hub (arvioffice.com/<key> and arvioffice.com/<alias>) are answered by server_code/Redirects.py, which keeps the same
 keys, aliases, subdomains and domains: tools/testing/test_server.py fails if the two lists drift apart.
@@ -30,8 +30,8 @@ APPS = [
      "suite": "102", "name": "ArviStay", "kind": "Hotel websites",
      "line": "An Art Nouveau website for a small hotel: rooms, videos, 360-degree tours, a 3D neighbourhood map and a guest inbox.",
      "who": "Small and boutique hotels"},
-    {"key": "healthbooker", "alias": "yoga", "sub": "healthbooker", "home": None, "section": "crm",
-     "suite": "103", "name": "Health Booker", "kind": "Studio bookings",
+    {"key": "healthbooker", "alias": "yoga", "sub": None, "home": "arvibook.com", "section": "crm",
+     "suite": "103", "name": "ArviBook", "kind": "Studio bookings",
      "line": "Students book classes across studios with one account; studios get scheduling, passes, teacher subs and pay, with no commission.",
      "who": "Yoga studios, front desks and teachers"},
     {"key": "goodlandlord", "alias": "rent", "sub": "goodlandlord", "home": None, "section": "crm",
@@ -74,6 +74,10 @@ APPS = [
      "suite": "402", "name": "ML Showcase", "kind": "Machine learning demos",
      "line": "52 working demos, from private transcripts and receipt reading to background removal and Claude agents, with install steps.",
      "who": "Owners deciding what AI can do for them"},
+    {"key": "tickerdesk", "alias": "markets", "sub": "tickerdesk", "home": None, "section": "tools",
+     "suite": "403", "name": "Ticker Desk", "kind": "Market terminal",
+     "line": "A free market terminal with a command line: charts, world markets, headlines, backtests of classic rules and portfolio risk.",
+     "who": "Owners and teams who follow the markets"},
 ]
 
 

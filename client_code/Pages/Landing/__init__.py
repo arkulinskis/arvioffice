@@ -6,7 +6,7 @@ from ... import catalog, state
 
 
 class Landing(LandingTemplate):
-    """#landing, the hub's front page: the lobby directory board of thirteen apps (hero), short addresses and the six
+    """#landing, the hub's front page: the lobby directory board of fourteen apps (hero), short addresses and the seven
     own domains, the app list with section filters, how it works, FAQ. Every app link goes through the hub's redirect
     (/<key>), never straight to the app, so visits are counted and an admin can point the subdomain apps at their
     .anvil.app addresses while a subdomain isn't connected yet."""

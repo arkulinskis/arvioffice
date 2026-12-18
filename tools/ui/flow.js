@@ -36,21 +36,21 @@
   try {
     // ---- landing (visitors)
     await page('#landing', () => $('.lp-hero'), 'landing');
-    await until(() => $$('.ao-row').length === 13, 'thirteen lines on the lobby board');
+    await until(() => $$('.ao-row').length === 14, 'fourteen lines on the lobby board');
     ok($$('.ao-row').every((a) => /^\/[a-z]+$/.test(a.getAttribute('href'))), 'landing: every board line links through the hub redirect (/key)');
     ok($('.ao-row[href="/hr"]') && /201/.test($('.ao-row[href="/hr"]').textContent) && /HR Platform/i.test($('.ao-row[href="/hr"]').textContent), 'landing: a board line shows suite and name');
     ok($$('.ao-row.floor-start').length === 4, 'landing: four floors marked on the board');
-    ok($$('.ao-own a').length === 6, 'landing: the six own domains are listed');
-    ok($$('.ao-app').length === 13 && /13 apps/.test($('.anvil-role-ao-count').textContent), 'landing: thirteen app cards');
+    ok($$('.ao-own a').length === 7, 'landing: the seven own domains are listed');
+    ok($$('.ao-app').length === 14 && /14 apps/.test($('.anvil-role-ao-count').textContent), 'landing: fourteen app cards');
     ok(/fillfox\.arvioffice\.com/.test($('.ao-app[href="/fillfox"]').textContent) && /planplate\.com/.test($('.ao-app[href="/planplate"]').textContent), 'landing: cards show subdomain or own domain');
     await click('.ao-sections button', 'Customers & bookings');
     await until(() => $$('.ao-app').length === 4, 'filtered to four');
     ok(/4 apps/.test($('.anvil-role-ao-count').textContent) && $('.ao-app[href="/goodlandlord"]'), 'landing: the section filter shows the four CRMs');
     await click('.ao-sections button', 'Business tools');
-    await until(() => $$('.ao-app').length === 9, 'filtered to nine');
-    ok(!$('.ao-app[href="/planplate"]') && $('.ao-app[href="/ml"]'), 'landing: Business tools shows the nine tools');
+    await until(() => $$('.ao-app').length === 10, 'filtered to ten');
+    ok(!$('.ao-app[href="/planplate"]') && $('.ao-app[href="/tickerdesk"]'), 'landing: Business tools shows the ten tools');
     await click('.ao-sections button', 'Everything');
-    await until(() => $$('.ao-app').length === 13, 'all again');
+    await until(() => $$('.ao-app').length === 14, 'all again');
     ok(true, 'landing: Everything brings back the full list');
     const res = await fetch('/forms', { redirect: 'manual' });
     ok(res.type === 'opaqueredirect' || res.status === 302, 'redirect: /forms answers with a redirect');
@@ -74,8 +74,8 @@
     ok($('.anvil-role-avatar button') && /FT/.test($('.anvil-role-avatar button').textContent), 'header: account button with initials');
 
     // ---- home: the app cards for signed-in people
-    await page('#home', () => $$('.ao-app').length === 13, 'home');
-    ok($('.ao-app[href="/sheetsmith"]'), 'home: the thirteen apps as links through the redirect');
+    await page('#home', () => $$('.ao-app').length === 14, 'home');
+    ok($('.ao-app[href="/sheetsmith"]'), 'home: the fourteen apps as links through the redirect');
 
     // ---- profile: change the name
     await page('#profile', () => $('.pf-grid'), 'profile');
