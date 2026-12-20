@@ -45,6 +45,7 @@
     await until(() => hrRow.classList.contains('is-hot') && /HR Platform/.test($('[data-lb="status"]').textContent), 'landing: pointing at a row lights it and the status line');
     hrRow.click();
     await until(() => !$('[data-lb="panel"]').hidden && $('[data-lb="go"]').getAttribute('href') === '/hr', 'landing: a click opens the suite card, Open goes through the hub redirect');
+    { const st = getComputedStyle($('[data-lb="go"]')); ok(st.color !== st.backgroundColor && /255, 255, 255/.test(st.color), 'landing: the Open button text is readable (white on green)'); }
     $('[data-lb="close"]').click();
     ok($('[data-lb="panel"]').hidden, 'landing: Close shuts the suite card');
     ok($$('.ao-own a').length === 7, 'landing: the seven own domains are listed');
