@@ -37,13 +37,13 @@ SEO = {
  "audience": "Owners and teams of small businesses: restaurants, hotels, studios, landlords, agencies and software startups",
  "about": [
   "ArviOffice is the front desk for fourteen business apps from one small studio in Montréal. For customers and bookings: PlanPlate runs restaurant reservations, floor plans and menus, ArviStay makes websites for small hotels, ArviBook books yoga classes across studios and Good Landlord keeps rental books and fair tenant records. Business tools: HR Platform for people and hiring, AutoAgile for crews of human and AI developers, Fillfox for forms, Sheetsmith to turn an Excel workbook into a web app, Prepsto for customer feedback, Clearstone for compliance checklists, VitalRPA for website robots, RoboIntern to pick machine-learning models, ML Showcase with 52 machine learning demos and Ticker Desk, a free market terminal.",
-  "Most apps live at their name in front of arvioffice.com, for example fillfox.arvioffice.com or hr.arvioffice.com, and short links such as arvioffice.com/forms or arvioffice.com/people lead to the right app. Seven apps kept their own domain: planplate.com, arvistay.com, arvibook.com, prepsto.com, appclearstone.com, vitalrpa.com and robointern.com."
+  "Most apps have an address on arvioffice.com, for example fillfox.arvioffice.com or hr.arvioffice.com, and short links such as arvioffice.com/forms or arvioffice.com/people lead to the right app. Seven apps have their own websites: planplate.com, arvistay.com, arvibook.com, prepsto.com, appclearstone.com, vitalrpa.com and robointern.com."
  ],
  "features": [
   "Fourteen business apps on one lobby directory, each at its own address",
   "Two sections: customers and bookings, and business tools",
   "Short links: arvioffice.com/forms, /people, /rent, /restaurant and more",
-  "Links to the seven apps with their own domain: planplate.com, arvistay.com, arvibook.com, prepsto.com, appclearstone.com, vitalrpa.com, robointern.com",
+  "Links to the seven apps with their own websites: planplate.com, arvistay.com, arvibook.com, prepsto.com, appclearstone.com, vitalrpa.com, robointern.com",
   "Everything runs in the browser"
  ],
  "faq": [
@@ -53,16 +53,16 @@ SEO = {
   ],
   [
    "Do I need one account for everything?",
-   "Not yet. Each app is separate and keeps its own account."
+   "No. Each app has its own account, so sign up inside the one you want to use."
   ],
   [
-   "Why do some apps have a different domain?",
-   "PlanPlate, ArviStay, ArviBook, Prepsto, Clearstone, VitalRPA and RoboIntern have their own names on the web, so they kept them. ArviOffice lists them, and short links like arvioffice.com/restaurant still work."
+   "Why do some apps have a different address?",
+   "PlanPlate, ArviStay, ArviBook, Prepsto, Clearstone, VitalRPA and RoboIntern have their own websites. You can open them from ArviOffice, and short links like arvioffice.com/restaurant take you there too."
   ]
  ],
  "free": True,
  "site": "https://arvioffice.com",
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#f4f1ea",
