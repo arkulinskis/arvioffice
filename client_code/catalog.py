@@ -108,6 +108,6 @@ def items(section="all"):
         row = dict(a)
         row.update(n=str(i + 1), addr=address(a), go="/" + str(a["key"]),
                    floor=FLOORS[str(a["suite"])[0]], section_name=section_name(str(a["section"])),
-                   badge="Own domain" if a["home"] else "")
+                   badge="Own website" if a["home"] else "")
         out.append(row)
     return out
