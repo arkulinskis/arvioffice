@@ -35,11 +35,18 @@
 
   try {
     // ---- landing (visitors)
-    await page('#landing', () => $('.lp-hero'), 'landing');
-    await until(() => $$('.ao-row').length === 14, 'fourteen lines on the lobby board');
-    ok($$('.ao-row').every((a) => /^\/[a-z]+$/.test(a.getAttribute('href'))), 'landing: every board line links through the hub redirect (/key)');
-    ok($('.ao-row[href="/hr"]') && /201/.test($('.ao-row[href="/hr"]').textContent) && /HR Platform/i.test($('.ao-row[href="/hr"]').textContent), 'landing: a board line shows suite and name');
-    ok($$('.ao-row.floor-start').length === 4, 'landing: four floors marked on the board');
+    await page('#landing', () => $('.ao-lobby'), 'landing');
+    await until(() => $$('.ao-lb-row').length === 14, 'fourteen lines on the lobby board');
+    await until(() => $('.ao-lobby.ao-lb-ready canvas') || $('.ao-lobby.ao-lb-nogl'), 'the 3D building (or its no-WebGL fallback)');
+    ok($$('.ao-lb-fh').length === 4, 'landing: four floors marked on the board');
+    const hrRow = $('.ao-lb-row[data-s="201"]');
+    ok(hrRow && /HR Platform/.test(hrRow.getAttribute('aria-label')), 'landing: a board line names suite and app');
+    hrRow.dispatchEvent(new PointerEvent('pointerenter'));
+    await until(() => hrRow.classList.contains('is-hot') && /HR Platform/.test($('[data-lb="status"]').textContent), 'landing: pointing at a row lights it and the status line');
+    hrRow.click();
+    await until(() => !$('[data-lb="panel"]').hidden && $('[data-lb="go"]').getAttribute('href') === '/hr', 'landing: a click opens the suite card, Open goes through the hub redirect');
+    $('[data-lb="close"]').click();
+    ok($('[data-lb="panel"]').hidden, 'landing: Close shuts the suite card');
     ok($$('.ao-own a').length === 7, 'landing: the seven own domains are listed');
     ok($$('.ao-app').length === 14 && /14 apps/.test($('.anvil-role-ao-count').textContent), 'landing: fourteen app cards');
     ok(/fillfox\.arvioffice\.com/.test($('.ao-app[href="/fillfox"]').textContent) && /planplate\.com/.test($('.ao-app[href="/planplate"]').textContent), 'landing: cards show subdomain or own domain');

@@ -1,19 +1,21 @@
 from anvil import *
 import anvil.js
+from anvil.js import window
 
 from ._anvil_designer import LandingTemplate
 from ... import catalog, state
 
 
 class Landing(LandingTemplate):
-    """#landing, the hub's front page: the lobby directory board of fourteen apps (hero), short addresses and the seven
+    """#landing, the hub's front page. The hero is the Front elevation: a 3D office building at dusk, one lit window per
+    app, with a split-flap lobby board beside it; pointing lights a window and its row, a click opens the suite card
+    (engine: theme/assets/lobby3d.js, window.AOLobby, started and stopped here). Then short addresses and the seven
     own domains, the app list with section filters, how it works, FAQ. Every app link goes through the hub's redirect
     (/<key>), never straight to the app, so visits are counted and an admin can point the subdomain apps at their
     .anvil.app addresses while a subdomain isn't connected yet."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
-        self.board_panel.items = catalog.items()
         self._segs = {"all": self.s_all, "crm": self.s_crm, "tools": self.s_tools}
         self._show("all")
 
@@ -37,6 +39,16 @@ class Landing(LandingTemplate):
     def s_tools_click(self, **event_args):
         self._show("tools")
 
-    @handle("browse_button", "click")
-    def browse_button_click(self, **event_args):
-        anvil.js.get_dom_node(self.apps_wrap).scrollIntoView({"behavior": "smooth", "block": "start"})
+    @handle("", "show")
+    def form_show(self, **event_args):
+        engine = getattr(window, "AOLobby", None)
+        if engine:
+            apps = [{"key": a["key"], "suite": a["suite"], "name": a["name"], "kind": a["kind"], "line": a["line"],
+                     "who": a["who"], "addr": a["addr"], "go": a["go"]} for a in catalog.items()]
+            engine.start(anvil.js.get_dom_node(self.lobby), apps)
+
+    @handle("", "hide")
+    def form_hide(self, **event_args):
+        engine = getattr(window, "AOLobby", None)
+        if engine:
+            engine.stop()

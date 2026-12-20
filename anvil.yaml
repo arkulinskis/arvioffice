@@ -429,13 +429,14 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: "Fourteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms, feedback, compliance and markets."
-  logo_img: "asset:icon-512.png"
-  title: "ArviOffice: 14 business apps, one front desk"
+  description: 'Fourteen business apps from one studio: bookings for restaurants, hotels and studios, rental books, HR, forms,
+    feedback, compliance and markets.'
+  logo_img: asset:icon-512.png
+  title: 'ArviOffice: 14 business apps, one front desk'
 name: ArviOffice
 native_deps:
   head_html: |
-    <script src="_/theme/legal-kit.js?v=2ec20bf077"></script>
+    <script src="_/theme/legal-kit.js?v=82c588fe12"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/arvioffice.json and run seo.py, not here) -->
     <link rel="canonical" href="https://arvioffice.com/">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -492,7 +493,8 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="x7j2w83" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=11b83ed834">
+    <link rel="stylesheet" href="_/theme/app.css?v=778a9d758f">
+    <script src="_/theme/lobby3d.js?v=0d0db3d8bd"></script>
     <script src="_/theme/app-kit.js?v=148cee4886"></script>
 package_name: ArviOffice
 runtime_options:

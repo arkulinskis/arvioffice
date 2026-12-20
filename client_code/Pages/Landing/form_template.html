@@ -1,22 +1,29 @@
 <anvil-form layout="ArviOffice.Layouts.Shell">
   <anvil-block slot="content">
     <div class="page-landing ao-landing">
-      <section class="lp-hero ao-hero">
-        <div class="ui-wrap ao-hero-in">
-          <div class="ao-hero-copy">
-            <h1>Fourteen tools for running a small business. <span class="ao-h-accent">One front desk.</span></h1>
-            <p class="lp-lead">ArviOffice is the lobby for a small studio's business software: bookings for restaurants, hotels and studios, rental books for landlords, HR, forms, an agile board, customer feedback, compliance checklists and website robots. Each app has its own address, so you go straight to the one you need.</p>
-            <div class="lp-cta">
-              <anvil-component type="Button" name="browse_button" prop:text="See the directory" prop:role='["btn", "btn-primary", "btn-lg", "ic-arrow"]'></anvil-component>
-              <a class="ui-btn lg" href="#auth/signup">Create an account</a>
+      <section class="ao-lobby" anvil:name="lobby" aria-label="The ArviOffice building">
+        <div class="ao-lb-stage">
+          <div class="ao-lb-view" data-lb="view">
+            <div class="ao-lb-plate" data-lb="plate" aria-hidden="true"></div>
+            <div class="ao-lb-panel" data-lb="panel" role="dialog" aria-labelledby="ao-lb-name" hidden>
+              <p class="ao-lb-no" data-lb="no"></p>
+              <h2 id="ao-lb-name" data-lb="name"></h2>
+              <p class="ao-lb-kind" data-lb="kind"></p>
+              <p data-lb="line"></p>
+              <p class="ao-lb-who" data-lb="who"></p>
+              <div class="ao-lb-acts"><a class="ao-lb-go" data-lb="go" href="#">Open</a><button type="button" class="ao-lb-close" data-lb="close">Close</button></div>
             </div>
-            <p class="ao-hero-note">Every app runs in the browser. Pick a name on the board to go there.</p>
           </div>
-          <nav class="ao-board" aria-label="Directory of all fourteen apps">
-            <div class="ao-board-head" aria-hidden="true"><span>Suite</span><span>Directory</span></div>
-            <anvil-component type="RepeatingPanel" name="board_panel" prop:item_template="ArviOffice.Items.Tile" prop:role='["ao-board-rows"]'></anvil-component>
-            <div class="ao-board-foot" aria-hidden="true">arvioffice.com</div>
-          </nav>
+        </div>
+        <div class="ao-lb-side">
+          <h1>Fourteen offices for running a business</h1>
+          <p class="ao-lb-lead">Every lit window is one app, from restaurant bookings on the first floor to machine learning in the lab on the fourth.</p>
+          <p class="ao-lb-hint"><i aria-hidden="true"></i>Point at a window to see who works there</p>
+          <div class="ao-lb-board" aria-label="Lobby directory">
+            <div class="ao-lb-bh"><span>Lobby directory</span><span>14 suites</span></div>
+            <div data-lb="rows"></div>
+            <div class="ao-lb-status" data-lb="status" aria-live="polite">Point at a window or a name. Click to open its suite.</div>
+          </div>
         </div>
       </section>
 
