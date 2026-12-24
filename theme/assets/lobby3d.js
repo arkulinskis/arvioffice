@@ -4,16 +4,22 @@
    name plate. A click flies in through the window. Suites: 14 path-traced 360-degree rooms on their depth maps: drag, arrow
    keys or the brass dots to look around, a day/evening switch, a lift panel to every other suite, and the app's Open link
    (a.go = /<key>, the hub redirect, so visits are counted).
+   Every room acts out what its app does (user, 2026-12-24): a 12-second loop in three beats, rendered in Blender for the moving
+   part of the panorama only (ao-<suite>-night|day.mp4 + -mask.webp), beside three captions that light up with it (steps in
+   ao-rooms.json). A caption replays its beat; Pause stops everything.
+   Every room has a host (user, 2026-12-24): an Actor Troop character who walks the visitor through it, with voice and subtitles,
+   when the button is pressed (ao-host-<suite>.mp4: picture left, cut-out right; lines with their times in ao-rooms.json). Lines
+   2 to 4 are the three beats: the story jumps to the beat and plays at the speed of the sentence.
    RULE (user, 2026-12-19): nothing moves on scroll; the camera moves only when the visitor points, drags or clicks.
    apps = [{key, suite, name, kind, line, who, addr, go}] from catalog.py (Pages/Landing); markup = the Landing template,
    [data-lb] hooks. Pictures: theme/assets/ao-*.webp, ao-*.png (depth), ao-rooms.json, all made by
    Documents/CLAUDE/blender-studio/arvioffice (README there); a room loads only when someone visits it.
    Without WebGL the poster and the board stay, and a click opens a plain card. prefers-reduced-motion: no flights,
-   flaps, doors or parallax. three.js r128 = theme/assets/three.r128.min.js. */
+   flaps, doors or parallax, and a room's story plays only when a caption is pressed. three.js r128 = theme/assets/three.r128.min.js. */
 (function () {
   'use strict';
 
-  const V = '1';                                  // bump when the pictures change
+  const V = '2';                                  // bump when the pictures change
   const FLOORS = { 1: 'Customers', 2: 'Team', 3: 'Quality', 4: 'Lab' };
   const CH = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', NAMEW = 13;
   const IDLE_TEXT = 'Point at a window or a name. Click to step inside.';
@@ -234,8 +240,8 @@
       const canvas = document.createElement('canvas'); canvas.className = 'ao-rm-canvas'; canvas.setAttribute('aria-hidden', 'true'); room.prepend(canvas);
       const renderer = new T.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       const scene = new T.Scene(), camera = new T.PerspectiveCamera(72, 1, .02, 200); camera.rotation.order = 'YXZ';
-      let mesh = null, pics = {}, suite = '', yaw = 0, pitch = 0, fov = 72, wy = 0, wp = 0, wf = 72, dayWant = 0, dayNow = 0, raf = 0, last = 0, still = 0, W = 1, H = 1, px = 0, py = 0, wx = 0, wz = 0, drag = null, marks = [], self;
-      const wide = () => W / H < 1 ? 84 : 72;
+      let mesh = null, pics = {}, suite = '', yaw = 0, pitch = 0, fov = 72, wy = 0, wp = 0, wf = 72, dayWant = 0, dayNow = 0, raf = 0, last = 0, still = 0, W = 1, H = 1, px = 0, py = 0, wx = 0, wz = 0, drag = null, marks = [], self, clips = {}, clip = null, paused = reduce, stopAt = 0, beat = -1, guide = null, rate = 1;
+      const wide = () => W / H < 1 ? 84 : 72, rest = () => W / H < 1 ? -.24 : -.06;   // on a phone the scene sits above the card
       function size() { W = room.clientWidth || 1; H = room.clientHeight || 1; renderer.setSize(W, H, false); camera.aspect = W / H; wake(); }
       const v = new T.Vector3();
       function draw(t) {
@@ -243,7 +249,12 @@
         const go = (a, b, k) => { if (Math.abs(b - a) < .0004) return b; moving = true; return reduce ? b : a + (b - a) * (1 - Math.pow(1 - k, dt / 16.7)); };
         yaw = go(yaw, wy, drag ? .5 : .09); pitch = go(pitch, wp, drag ? .5 : .09); fov = go(fov, wf, .08); px = go(px, reduce ? 0 : wx, .05); py = go(py, reduce ? 0 : wz, .05); dayNow = go(dayNow, dayWant, .05);
         camera.rotation.set(pitch, yaw, 0); camera.position.set(Math.cos(yaw) * px * .1, py * .05, -Math.sin(yaw) * px * .1); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-        if (mesh) mesh.material.uniforms.day.value = dayNow; renderer.render(scene, camera);
+        if (guide && guideTick(go)) moving = true;
+        if (mesh) {
+          const un = mesh.material.uniforms; un.day.value = dayNow;
+          ['night', 'day'].forEach((k, i) => { const c = clips[k]; if (!c || !c.live) return; c.w = go(c.w, 1, .12); (i ? un.wb : un.wa).value = c.w; if (c !== clip && !c.v.paused && Math.abs(dayNow - dayWant) < .01) c.v.pause(); });
+        }
+        renderer.render(scene, camera); if (clip && clip.live) { tellBeat(); if (!clip.v.paused) moving = true; }
         marks.forEach(m => { v.copy(m.p).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; m.el.classList.toggle('is-off', !on); if (on) m.el.style.transform = 'translate(' + ((v.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - v.y) / 2 * H).toFixed(1) + 'px)'; });
         still = moving || drag ? 0 : still + 1; if (still < 3) raf = requestAnimationFrame(draw);
       }
@@ -251,26 +262,111 @@
       const near = (a, b) => b + Math.round((a - b) / (2 * Math.PI)) * 2 * Math.PI;
       function look(p, zoom) { wy = near(Math.atan2(-p.x, -p.z), 0); wy = wy + Math.round((yaw - wy) / (2 * Math.PI)) * 2 * Math.PI; wp = clamp(Math.atan2(p.y, Math.hypot(p.x, p.z)), -1.2, 1.2); wf = zoom || wf; wake(); }
       function turn(dy, dp) { wy += dy; wp = clamp(wp + dp, -1.25, 1.25); wake(); }
+      /* ---------- the room's story ---------- */
+      const stepsEl = q('steps'), playBtn = q('play'); let stepBtns = [];
+      function dropClips() { Object.values(clips).forEach(c => { c.v.pause(); c.v.removeAttribute('src'); c.v.load(); URL.revokeObjectURL(c.url); c.t.dispose(); c.m.dispose(); }); clips = {}; clip = null; beat = -1; }
+      function setSteps(n) {
+        beat = -1; stepsEl.textContent = ''; stepBtns = (n.steps || []).map((s, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<i aria-hidden="true">' + (i + 1) + '</i><span>' + esc(s) + '</span>'; b.onclick = () => replay(i); li.appendChild(b); stepsEl.appendChild(li); return b; });
+        playBtn.hidden = true; mark(0);
+      }
+      function mark(i) { if (i === beat) return; beat = i; stepBtns.forEach((b, j) => { if (j === i) b.setAttribute('aria-current', 'step'); else { b.removeAttribute('aria-current'); b.style.removeProperty('--p'); } }); }
+      function tellBeat() {
+        const d = clip.v.duration || 12, x = clip.v.currentTime / d * 3, i = Math.min(2, x | 0); mark(i); if (stepBtns[i]) stepBtns[i].style.setProperty('--p', (x - i).toFixed(3));
+        if (stopAt && x >= stopAt - .06) { stopAt = 0; pause(true); }
+      }
+      function pause(p) { paused = p; playBtn.textContent = p ? 'Play' : 'Pause'; playBtn.setAttribute('aria-label', p ? 'Play the animation' : 'Pause the animation'); if (clip && clip.live) { if (p) clip.v.pause(); else clip.v.play().catch(() => {}); } wake(); }
+      function replay(i) { hush(); mark(i); hide(true); wy = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; wp = rest(); if (clip && clip.live) { clip.v.currentTime = i / 3 * (clip.v.duration || 12) + .02; stopAt = reduce ? i + 1 : 0; pause(false); } wake(); }
+      on(playBtn, 'click', () => { stopAt = 0; if (guide) hush(); pause(!paused); });
+      /* ---------- the host ---------- */
+      const askBtn = q('ask'), sayBox = q('say'), voice = document.createElement('video'); voice.playsInline = true; voice.preload = 'auto'; let hostUrl = '', hostFor = '';
+      function askLabel(state) { const h = notes[suite].host; if (h) askBtn.querySelector('span').textContent = state === 'on' ? 'Stop ' + h.n : state === 'wait' ? h.n + ' is coming' : W <= 820 ? 'Ask ' + h.n : 'Let ' + h.n + ' explain'; askBtn.setAttribute('aria-busy', state === 'wait' ? 'true' : 'false'); }
+      function setHost(n) { askBtn.hidden = !n.host; if (!n.host) return; askBtn.querySelector('img').src = url('ao-face-' + n.host.c + '.webp'); askLabel(); }
+      function figure() {   // a cut-out standing in the room, turned to the visitor, with a soft shadow under the shoes
+        const t = new T.VideoTexture(voice); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false;
+        const m = new T.Mesh(new T.PlaneGeometry(1.73, 2.162), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { v: { value: t }, o: { value: 0 }, day: { value: dayNow } },
+          vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: `varying vec2 u;uniform sampler2D v;uniform float o,day;void main(){vec3 c=texture2D(v,vec2(u.x*.5,u.y)).rgb;float a=smoothstep(.1,.9,texture2D(v,vec2(.5+clamp(u.x,.004,.996)*.5,u.y)).r);
+            c=pow(max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.25),0.),vec3(1.28));   // the studio's flat light becomes the room's: deeper, warm from the lamps, darker at the floor
+            gl_FragColor=vec4(c*mix(vec3(1.2,1.02,.84)*mix(.62,1.,smoothstep(0.,.75,u.y)),vec3(1.12),day),a*o);}` }));
+        const sh = new T.Mesh(new T.PlaneGeometry(1.1, .8), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { o: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: 'varying vec2 u;uniform float o;void main(){gl_FragColor=vec4(.04,.03,.02,.6*o*smoothstep(1.,.1,length(u)));}' }));
+        const tall = W / H < 1, az = tall ? .13 : .43, d = tall ? 1.75 : 2.5, floor = tall ? -1.95 : -1.55, x = Math.sin(az) * d, z = -Math.cos(az) * d;   // on a phone nearer and lower, under the story
+        m.position.set(x, floor + 1.081 - .1, z); m.rotation.y = -az; m.renderOrder = 4; sh.position.set(x, floor + .01, z); sh.rotation.set(-Math.PI / 2, 0, -az); sh.renderOrder = 3; m.frustumCulled = sh.frustumCulled = false; scene.add(sh); scene.add(m);
+        return { m, sh, t };
+      }
+      async function ask() {
+        if (guide) { hush(); return; }
+        const s = suite, h = notes[s].host, g = guide = { h, at: -1, o: 0, fig: null, was: paused }; if (hostFor !== s) voice.removeAttribute('src'); voice.muted = false; voice.load();   // touched inside the click, so the browser lets it speak later
+        askLabel('wait'); hide(true);
+        try {
+          if (hostFor !== s) {
+            const b = await fetch(url('ao-host-' + s + '.mp4')).then(r => { if (!r.ok) throw new Error('host ' + r.status); return r.blob(); }); if (guide !== g) return;
+            if (hostUrl) URL.revokeObjectURL(hostUrl); hostUrl = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); hostFor = s; voice.src = hostUrl;
+          }
+          voice.currentTime = 0; await voice.play(); if (guide !== g) { voice.pause(); return; }
+        } catch (e) { if (guide === g) { hush(); sayBox.textContent = h.lines.map(l => l[2]).join(' '); sayBox.hidden = false; room.classList.add('is-told'); } return; }   // no film or no permission to speak: the words are still there
+        g.fig = figure(); askLabel('on'); wy = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - (W / H < 1 ? 0 : .1); wp = rest(); wf = wide(); room.classList.add('is-told'); wake();
+      }
+      function guideTick(go) {
+        const g = guide; if (!g.fig) return false; g.o = go(g.o, 1, .14); const u = g.fig.m.material.uniforms; u.o.value = g.o; u.day.value = dayNow; g.fig.sh.material.uniforms.o.value = g.o;
+        const t = voice.currentTime, L = g.h.lines; let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++;
+        if (i !== g.at) {
+          g.at = i; sayBox.textContent = L[i][2]; sayBox.hidden = false;
+          if (i > 0 && i < 4) { const d = clip && clip.live ? clip.v.duration || 12 : 12; speed(clamp(d / 3 / (L[i][1] - L[i][0]), .5, 1.6)); if (clip && clip.live) { clip.v.currentTime = (i - 1) / 3 * d + .02; pause(false); } else mark(i - 1); }
+          else { speed(1); if (!i && clip && clip.live) { clip.v.currentTime = .02; pause(true); } }
+        }
+        return !voice.paused;
+      }
+      function speed(k) { rate = k; if (clip) clip.v.playbackRate = k; }
+      function hush() {   // the host leaves: button, Escape, another caption, a note, the lift or the end of the talk
+        if (!sayBox.hidden) sayBox.hidden = true; room.classList.remove('is-told'); if (!guide) return; const g = guide; guide = null; voice.pause(); speed(1); askLabel();
+        if (g.fig) { [g.fig.m, g.fig.sh].forEach(dropMesh); g.fig.t.dispose(); if (g.was !== paused && clip && clip.live) pause(g.was); } wake();
+      }
+      on(askBtn, 'click', ask); on(voice, 'ended', () => { if (guide && guide.fig) hush(); });
+      on(document, 'visibilitychange', () => { if (!guide || !guide.fig) return; if (document.hidden) voice.pause(); else voice.play().catch(hush); });
+      on(document, 'visibilitychange', () => { if (!clip || !clip.live) return; if (document.hidden) clip.v.pause(); else if (!paused && self.open) { clip.v.play().catch(() => {}); wake(); } });
+      async function loadClip(s, k) {   // whole file first (Safari will not stream from every server); until then the still picture stays
+        if (clips[k]) { startClip(k); return; }
+        const n = notes[s]; if (!n.box) return;
+        const [blob, mk] = await Promise.all([fetch(url('ao-' + s + '-' + k + '.mp4')).then(r => { if (!r.ok) throw new Error('clip ' + r.status); return r.blob(); }), image(url('ao-' + s + '-' + k + '-mask.webp'))]);
+        if (!alive || s !== suite || clips[k] || !mesh) return;
+        const v_ = document.createElement('video'), src = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' })); v_.muted = true; v_.playsInline = true; v_.loop = true; v_.preload = 'auto'; v_.src = src;
+        await new Promise((res, rej) => { v_.onloadeddata = res; v_.onerror = () => rej(new Error('clip not playable')); v_.load(); }); if (!alive || s !== suite || !mesh) { URL.revokeObjectURL(src); return; }
+        const t = new T.VideoTexture(v_); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false;
+        clips[k] = { v: v_, t, m: texture(T, mk), url: src, w: 0, live: false }; startClip(k);
+      }
+      function startClip(k) {
+        const c = clips[k], un = mesh.material.uniforms; if ((day ? 'day' : 'night') !== k) return;
+        if (clip && clip !== c && clip.live) c.v.currentTime = clip.v.currentTime; c.v.playbackRate = rate;
+        (k === 'day' ? un.vb : un.va).value = c.t; (k === 'day' ? un.mb : un.ma).value = c.m; clip = c; playBtn.hidden = false;
+        if (paused) { c.t.needsUpdate = true; c.live = true; pause(true); return; }
+        c.v.play().then(() => { c.live = true; wake(); }, () => { c.live = true; pause(true); });   // autoplay refused: the Play button is there
+      }
+      const story = s => loadClip(s, day ? 'day' : 'night').catch(() => {});   // no clip: the room and its captions still explain the app
       const pano = (s, w) => image(url('ao-' + s + '-' + w + (small ? '-s' : '') + '.webp'));
       async function load(a) {
         const s = a.suite, [img, dep] = await Promise.all([pano(s, day ? 'day' : 'night'), image(url('ao-' + s + '-depth.png'))]); if (!alive) return;
-        Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); suite = s; pics = {}; const k = day ? 'day' : 'night'; pics[k] = texture(T, img, true);
-        const dp = depthOf(dep), mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { a: { value: pics.night || pics[k] }, b: { value: pics.day || pics[k] }, day: { value: day ? 1 : 0 } },
+        hush(); dropClips(); Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); suite = s; const nb = notes[s].box || [0, 0, 0, 0]; pics = {}; const k = day ? 'day' : 'night'; pics[k] = texture(T, img, true);
+        const dp = depthOf(dep), mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { a: { value: pics.night || pics[k] }, b: { value: pics.day || pics[k] }, day: { value: day ? 1 : 0 },
+          va: { value: null }, vb: { value: null }, ma: { value: null }, mb: { value: null }, wa: { value: 0 }, wb: { value: 0 }, box: { value: new T.Vector4(nb[0], 1 - nb[3], nb[2], 1 - nb[1]) } },
           extensions: { derivatives: true, shaderTextureLOD: true },
           vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-          fragmentShader: `varying vec3 q;uniform sampler2D a,b;uniform float day;void main(){vec3 d=normalize(q);
+          fragmentShader: `varying vec3 q;uniform sampler2D a,b,va,vb,ma,mb;uniform float day,wa,wb;uniform vec4 box;void main(){vec3 d=normalize(q);
             vec2 v=vec2(atan(d.x,-d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5),x=dFdx(v),y=dFdy(v);x.x-=floor(x.x+.5);y.x-=floor(y.x+.5);   // no line where the panorama closes
-            gl_FragColor=vec4(mix(texture2DGradEXT(a,v,x,y).rgb,texture2DGradEXT(b,v,x,y).rgb,day),1.);}` });
+            vec3 A=texture2DGradEXT(a,v,x,y).rgb,B=texture2DGradEXT(b,v,x,y).rgb;vec2 u=(v-box.xy)/(box.zw-box.xy);   // the moving part lies over the still one
+            if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){if(wa>0.)A=mix(A,texture2D(va,u).rgb,texture2D(ma,u).r*wa);if(wb>0.)B=mix(B,texture2D(vb,u).rgb,texture2D(mb,u).r*wb);}
+            gl_FragColor=vec4(mix(A,B,day),1.);}` });
         mesh = gridMesh(T, 384, 192, (U, V_, P, i) => { const az = (U - .5) * 2 * Math.PI, el = Math.PI / 2 - V_ * Math.PI, d = .3 / Math.max(dp.d[Math.min(dp.h - 1, (V_ * dp.h) | 0) * dp.w + ((U * dp.w) | 0) % dp.w], .3 / 60); P[i] = Math.sin(az) * Math.cos(el) * d; P[i + 1] = Math.sin(el) * d; P[i + 2] = -Math.cos(az) * Math.cos(el) * d; }, mat);
         scene.add(mesh); dayNow = dayWant = day ? 1 : 0;
         const n = notes[s]; dots.textContent = '';
-        const sc = n.screen.reduce((m, c) => m.add(new T.Vector3(c[0], c[1], c[2])), new T.Vector3()).multiplyScalar(.25);
+        const sc = new T.Vector3(n.screen[1][0], n.screen[1][1], n.screen[1][2]);     // its corner: the story plays in front of the middle
         marks = n.spots.map(o => ({ t: o.t, b: o.b, p: new T.Vector3(o.p[0], o.p[1], o.p[2]) })).concat([{ t: 'Wall screen', b: a.name + ' itself, as it looks on screen.', p: sc, shot: true }]);
         marks.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ao-rm-dot' + (m.shot ? ' is-shot' : ''); b.innerHTML = '<i aria-hidden="true"></i><span>' + esc(m.t) + '</span>'; dots.appendChild(b); m.el = b; b.onclick = () => show(m); b.onfocus = () => { if (b.matches(':focus-visible')) look(m.p); }; });
-        yaw = wy = 0; pitch = wp = -.06; fov = reduce ? wide() : wide() - 24; wf = wide(); hide(true); size();
+        W = room.clientWidth || 1; H = room.clientHeight || 1; yaw = wy = 0; pitch = wp = rest(); fov = reduce ? wide() : wide() - 24; wf = wide(); hide(true); setSteps(n); setHost(n); size(); story(s);
       }
       const note = q('note'), shot = q('shot');
       function show(m) {
+        hush();
         marks.forEach(x => x.el.classList.toggle('is-on', x === m)); m.el.classList.add('is-seen'); look(m.p, wide() - (m.shot ? 24 : 20)); if (W > 820) wy -= camera.fov * Math.PI / 180 * W / H * .12;   // keep the object clear of the note
         set('note-t', m.t); set('note-b', m.b); shot.hidden = !m.shot; if (m.shot) { shot.src = url('ao-' + suite + '-screen.webp'); shot.alt = roomFor.name + ' on screen'; }
         note.classList.toggle('has-shot', !!m.shot); note.hidden = false; room.classList.add('has-note');
@@ -285,9 +381,9 @@
       on(canvas, 'wheel', e => { e.preventDefault(); wf = clamp(wf + e.deltaY * .03, 34, 88); wake(); }, { passive: false });
       on(q('note-x'), 'click', () => hide());
       const ro = new ResizeObserver(size); ro.observe(room);
-      self = { open: false, load, wake, turn, hide,
-        day(d) { if (!self.open) return; const k = d ? 'day' : 'night', s = suite, swap = () => { if (s !== suite || !mesh) return; mesh.material.uniforms.a.value = pics.night || pics.day; mesh.material.uniforms.b.value = pics.day || pics.night; dayWant = d ? 1 : 0; wake(); }; if (pics[k]) return swap(); pano(s, k).then(i => { if (!alive || s !== suite) return; pics[k] = texture(T, i, true); if (day === d) swap(); }, () => {}); },
-        dispose() { cancelAnimationFrame(raf); ro.disconnect(); Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); dots.textContent = ''; } };
+      self = { open: false, load, wake, turn, hide, hush() { const g = !!guide || !sayBox.hidden; hush(); return g; }, rest() { hush(); if (clip) clip.v.pause(); },
+        day(d) { if (!self.open) return; const k = d ? 'day' : 'night', s = suite, swap = () => { if (s !== suite || !mesh) return; mesh.material.uniforms.a.value = pics.night || pics.day; mesh.material.uniforms.b.value = pics.day || pics.night; dayWant = d ? 1 : 0; story(s); wake(); }; if (pics[k]) return swap(); pano(s, k).then(i => { if (!alive || s !== suite) return; pics[k] = texture(T, i, true); if (day === d) swap(); }, () => {}); },
+        dispose() { cancelAnimationFrame(raf); ro.disconnect(); hush(); voice.removeAttribute('src'); voice.load(); if (hostUrl) URL.revokeObjectURL(hostUrl); dropClips(); Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); dots.textContent = ''; } };
       return self;
     }
 
@@ -307,6 +403,7 @@
       if (!street) return openCard(a);          // no WebGL (or still loading): the plain card
       if (busy) return; busy = true;
       try {
+        if (inside) inside.hush();
         const first = !roomFor; if (!inside) inside = makeInside();
         if (!notes) notes = await fetch(url('ao-rooms.json')).then(r => { if (!r.ok) throw new Error('rooms ' + r.status); return r.json(); });
         const flight = first ? street.fly(a) : null;
@@ -325,14 +422,14 @@
     }
     function shut() {
       root.classList.remove('is-flying');
-      room.classList.remove('is-in', 'is-shut', 'has-note', 'was-dragged'); room.hidden = true; if (inside) inside.open = false; document.documentElement.classList.remove('ao-visiting');
+      room.classList.remove('is-in', 'is-shut', 'has-note', 'was-dragged'); room.hidden = true; if (inside) { inside.open = false; inside.rest(); } document.documentElement.classList.remove('ao-visiting');
       const a = roomFor; roomFor = null; if (street) street.wake(); if (a) { a.row.focus({ preventScroll: true }); }
       if (pushed) { pushed = false; if (history.state && history.state.aoSuite) history.back(); }
     }
     function leave() { if (roomFor) shut(); }
     on(window, 'popstate', () => { if (roomFor) { pushed = false; shut(); } });     // the browser's Back leaves the room, not the site
     on(window, 'keydown', e => {
-      if (e.key === 'Escape') { if (cardFor) return closeCard(); if (roomFor && !(inside && inside.hide())) leave(); return; }
+      if (e.key === 'Escape') { if (cardFor) return closeCard(); if (roomFor && !(inside && (inside.hush() || inside.hide()))) leave(); return; }
       if (!roomFor) return;
       const k = { ArrowLeft: [.3, 0], ArrowRight: [-.3, 0], ArrowUp: [0, .18], ArrowDown: [0, -.18] }[e.key];
       if (k) { e.preventDefault(); inside.turn(k[0], k[1]); return; }

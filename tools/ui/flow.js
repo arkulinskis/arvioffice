@@ -57,6 +57,21 @@
       ok($('[data-lb="rm-go"]').getAttribute('href') === '/hr', 'suite: Open goes through the hub redirect');
       readable('[data-lb="rm-go"]', 'suite: the Open button text is readable');
       ok($('.ao-rm-lift [aria-current]').textContent === '201' && $$('.ao-rm-lift button').length === 14, 'suite: the lift panel lists fourteen suites and marks this one');
+      ok($$('.ao-rm-steps button').length === 3 && /careers page/.test($('.ao-rm-steps').textContent), 'suite: three captions say what the app does');
+      await until(() => !$('[data-lb="play"]').hidden, 'suite: the story loop is loaded', 30000);
+      $$('.ao-rm-steps button')[2].click();
+      await until(() => $$('.ao-rm-steps button')[2].hasAttribute('aria-current') && parseFloat($$('.ao-rm-steps button')[2].style.getPropertyValue('--p')) > 0, 'suite: a caption plays its part of the story');
+      $('[data-lb="play"]').click();
+      ok($('[data-lb="play"]').textContent === 'Play', 'suite: Pause stops the story');
+      const ask = $('[data-lb="ask"]'), told = $('[data-lb="say"]');
+      ok(ask.textContent.trim() === 'Let Ava explain', 'suite: the host offers to explain');
+      ask.click();
+      await until(() => !told.hidden && told.textContent.includes('HR Platform'), 'suite: the host introduces the app, with subtitles', 30000);
+      if (ask.textContent.trim() === 'Stop Ava') {   // a test browser may refuse sound: then the whole text is shown instead
+        await until(() => told.textContent.includes('careers page') && $$('.ao-rm-steps button')[0].hasAttribute('aria-current'), 'suite: the story follows the host', 15000);
+        ask.click();
+        ok(told.hidden && ask.textContent.trim() === 'Let Ava explain', 'suite: Stop sends the host away');
+      } else say('note the browser refused sound; the words were shown');
       byText('.ao-rm-dot', 'Org chart').click();
       await until(() => !$('[data-lb="note"]').hidden && /reports to whom/.test($('[data-lb="note-b"]').textContent), 'suite: a dot opens its note');
       byText('.ao-rm-dot', 'Wall screen').click();
