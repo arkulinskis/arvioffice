@@ -242,7 +242,7 @@
       const scene = new T.Scene(), camera = new T.PerspectiveCamera(72, 1, .02, 200); camera.rotation.order = 'YXZ';
       let mesh = null, pics = {}, suite = '', yaw = 0, pitch = 0, fov = 72, wy = 0, wp = 0, wf = 72, dayWant = 0, dayNow = 0, raf = 0, last = 0, still = 0, W = 1, H = 1, px = 0, py = 0, wx = 0, wz = 0, drag = null, marks = [], self, clips = {}, clip = null, paused = reduce, stopAt = 0, beat = -1, guide = null, rate = 1;
       const wide = () => W / H < 1 ? 84 : 72, rest = () => W / H < 1 ? -.24 : -.06;   // on a phone the scene sits above the card
-      function size() { W = room.clientWidth || 1; H = room.clientHeight || 1; renderer.setSize(W, H, false); camera.aspect = W / H; wake(); }
+      function size() { W = room.clientWidth || innerWidth; H = room.clientHeight || innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; wake(); }
       const v = new T.Vector3();
       function draw(t) {
         raf = 0; if (!alive || !self.open) return; const dt = Math.min(50, t - last || 16); last = t; let moving = false;
@@ -355,6 +355,7 @@
             vec2 v=vec2(atan(d.x,-d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5),x=dFdx(v),y=dFdy(v);x.x-=floor(x.x+.5);y.x-=floor(y.x+.5);   // no line where the panorama closes
             vec3 A=texture2DGradEXT(a,v,x,y).rgb,B=texture2DGradEXT(b,v,x,y).rgb;vec2 u=(v-box.xy)/(box.zw-box.xy);   // the moving part lies over the still one
             if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){if(wa>0.)A=mix(A,texture2D(va,u).rgb,texture2D(ma,u).r*wa);if(wb>0.)B=mix(B,texture2D(vb,u).rgb,texture2D(mb,u).r*wb);}
+            B=mix(vec3(dot(B,vec3(.3,.59,.11))),B,.86)*vec3(.94,1.,1.1);B=pow(clamp(B,0.,1.),vec3(.68));   // daylight fills the room: brighter, less lamp-yellow; whites keep their detail
             gl_FragColor=vec4(mix(A,B,day),1.);}` });
         mesh = gridMesh(T, 384, 192, (U, V_, P, i) => { const az = (U - .5) * 2 * Math.PI, el = Math.PI / 2 - V_ * Math.PI, d = .3 / Math.max(dp.d[Math.min(dp.h - 1, (V_ * dp.h) | 0) * dp.w + ((U * dp.w) | 0) % dp.w], .3 / 60); P[i] = Math.sin(az) * Math.cos(el) * d; P[i + 1] = Math.sin(el) * d; P[i + 2] = -Math.cos(az) * Math.cos(el) * d; }, mat);
         scene.add(mesh); dayNow = dayWant = day ? 1 : 0;
@@ -362,7 +363,7 @@
         const sc = new T.Vector3(n.screen[1][0], n.screen[1][1], n.screen[1][2]);     // its corner: the story plays in front of the middle
         marks = n.spots.map(o => ({ t: o.t, b: o.b, p: new T.Vector3(o.p[0], o.p[1], o.p[2]) })).concat([{ t: 'Wall screen', b: a.name + ' itself, as it looks on screen.', p: sc, shot: true }]);
         marks.forEach(m => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ao-rm-dot' + (m.shot ? ' is-shot' : ''); b.innerHTML = '<i aria-hidden="true"></i><span>' + esc(m.t) + '</span>'; dots.appendChild(b); m.el = b; b.onclick = () => show(m); b.onfocus = () => { if (b.matches(':focus-visible')) look(m.p); }; });
-        W = room.clientWidth || 1; H = room.clientHeight || 1; yaw = wy = 0; pitch = wp = rest(); fov = reduce ? wide() : wide() - 24; wf = wide(); hide(true); setSteps(n); setHost(n); size(); story(s);
+        W = room.clientWidth || innerWidth; H = room.clientHeight || innerHeight; yaw = wy = 0; pitch = wp = rest(); fov = reduce ? wide() : wide() - 24; wf = wide(); hide(true); setSteps(n); setHost(n); size(); story(s);
       }
       const note = q('note'), shot = q('shot');
       function show(m) {
