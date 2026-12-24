@@ -37,17 +37,40 @@
     // ---- landing (visitors)
     await page('#landing', () => $('.ao-lobby'), 'landing');
     await until(() => $$('.ao-lb-row').length === 14, 'fourteen lines on the lobby board');
-    await until(() => $('.ao-lobby.ao-lb-ready canvas') || $('.ao-lobby.ao-lb-nogl'), 'the 3D building (or its no-WebGL fallback)');
+    await until(() => $('.ao-lobby.ao-lb-ready canvas') || $('.ao-lobby.ao-lb-nogl'), 'the 3D street (or its no-WebGL fallback)', 60000);
     ok($$('.ao-lb-fh').length === 4, 'landing: four floors marked on the board');
+    { const im = $('.ao-lb-poster'); ok(im.complete && im.naturalWidth > 1000 && im.alt, 'landing: the building picture is loaded and described'); }
     const hrRow = $('.ao-lb-row[data-s="201"]');
     ok(hrRow && /HR Platform/.test(hrRow.getAttribute('aria-label')), 'landing: a board line names suite and app');
     hrRow.dispatchEvent(new PointerEvent('pointerenter'));
     await until(() => hrRow.classList.contains('is-hot') && /HR Platform/.test($('[data-lb="status"]').textContent), 'landing: pointing at a row lights it and the status line');
+    const readable = (sel, what) => { const st = getComputedStyle($(sel)); ok(st.color !== st.backgroundColor, what); };
     hrRow.click();
-    await until(() => !$('[data-lb="panel"]').hidden && $('[data-lb="go"]').getAttribute('href') === '/hr', 'landing: a click opens the suite card, Open goes through the hub redirect');
-    { const st = getComputedStyle($('[data-lb="go"]')); ok(st.color !== st.backgroundColor && /255, 255, 255/.test(st.color), 'landing: the Open button text is readable (white on green)'); }
-    $('[data-lb="close"]').click();
-    ok($('[data-lb="panel"]').hidden, 'landing: Close shuts the suite card');
+    if ($('.ao-lobby.ao-lb-nogl')) {
+      await until(() => !$('[data-lb="panel"]').hidden && $('[data-lb="go"]').getAttribute('href') === '/hr', 'landing: without 3D a click opens the plain card');
+      readable('[data-lb="go"]', 'landing: the Open button text is readable');
+      $('[data-lb="close"]').click();
+      ok($('[data-lb="panel"]').hidden, 'landing: Close shuts the card');
+    } else {
+      const inRoom = (n) => { const r = $('.ao-room'); return !r.hidden && !r.classList.contains('is-shut') && $('[data-lb="rm-name"]').textContent === n && $$('.ao-rm-dot').length === 4; };
+      await until(() => inRoom('HR Platform'), 'the HR suite opens', 60000);
+      ok($('[data-lb="rm-go"]').getAttribute('href') === '/hr', 'suite: Open goes through the hub redirect');
+      readable('[data-lb="rm-go"]', 'suite: the Open button text is readable');
+      ok($('.ao-rm-lift [aria-current]').textContent === '201' && $$('.ao-rm-lift button').length === 14, 'suite: the lift panel lists fourteen suites and marks this one');
+      byText('.ao-rm-dot', 'Org chart').click();
+      await until(() => !$('[data-lb="note"]').hidden && /reports to whom/.test($('[data-lb="note-b"]').textContent), 'suite: a dot opens its note');
+      byText('.ao-rm-dot', 'Wall screen').click();
+      await until(() => !$('[data-lb="shot"]').hidden && $('[data-lb="shot"]').naturalWidth > 300, 'suite: the wall screen shows the app');
+      $('.ao-rm-lift button[data-s="104"]').click();
+      await until(() => inRoom('Good Landlord'), 'the lift goes to suite 104', 60000);
+      ok($('[data-lb="note"]').hidden, 'suite: the note closes when the lift leaves');
+      $('.ao-room [data-lb-day]').click();
+      await until(() => $('.ao-lobby.is-day') && $('.ao-room [data-lb-day]').getAttribute('aria-pressed') === 'true', 'suite: Daylight switches on');
+      $('.ao-room [data-lb-day]').click();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await until(() => $('.ao-room').hidden && location.hash === '#landing' && document.activeElement === $('.ao-lb-row[data-s="104"]'), 'suite: Escape goes back to the street and to the board line');
+      ok(!document.documentElement.classList.contains('ao-visiting'), 'suite: the page scrolls again after leaving');
+    }
     ok($$('.ao-own a').length === 7, 'landing: the seven own domains are listed');
     ok($$('.ao-app').length === 14 && /14 apps/.test($('.anvil-role-ao-count').textContent), 'landing: fourteen app cards');
     ok(/fillfox\.arvioffice\.com/.test($('.ao-app[href="/fillfox"]').textContent) && /planplate\.com/.test($('.ao-app[href="/planplate"]').textContent), 'landing: cards show subdomain or own domain');

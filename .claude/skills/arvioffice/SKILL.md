@@ -31,6 +31,14 @@ ledger rules, almost no shadow. The landing's one authored moment is the board's
 (`ao-slot`, staggered by `--i`). Subdomains use the app names or short words (hr, ml) (user's choice), short aliases are extra. Claude assumes
 details and builds; Claude deploys. Mobile-first: every page must fit 390 px. Light and dark.
 
+**The landing hero (2026-12-24, "drastically better graphics, every room visitable, a wow effect"):** a path-traced building
+(Blender Cycles) you can walk into. Engine `theme/assets/lobby3d.js`; pictures `theme/assets/ao-*` are generated, never edited
+by hand: `Documents/CLAUDE/blender-studio/arvioffice/` (README there: rooms.py = the 14 suites and their notes, city.py = street
+and facade, render_all.sh, pack.py). After changing pictures bump `V` in lobby3d.js and `?v=` on the poster in the Landing
+template. A new app = a catalog entry + a room function + renders. RULE: nothing moves on scroll; the camera moves only when
+the visitor points, drags or clicks. The building's sizes in lobby3d.js (PITCH, FH, LOBBY, CAM, AIM, FOV) must match city.py
+and exterior.py.
+
 ## Workflow for any change
 
 1. `git pull --ff-only` (Anvil commits "Edited ..." when the user changes something in the IDE; read those commits).

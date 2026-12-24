@@ -7,9 +7,10 @@ from ... import catalog, state
 
 
 class Landing(LandingTemplate):
-    """#landing, the hub's front page. The hero is the Front elevation: a 3D office building at dusk, one lit window per
-    app, with a split-flap lobby board beside it; pointing lights a window and its row, a click opens the suite card
-    (engine: theme/assets/lobby3d.js, window.AOLobby, started and stopped here). Then short addresses and the seven
+    """#landing, the hub's front page. The hero is the building you can walk into: a path-traced street
+    with fourteen lit suites and a split-flap lobby board; pointing lights a window and its row, a click flies into that
+    suite's 360-degree room, with notes, a lift panel, a day/evening switch and the app's Open link (engine:
+    theme/assets/lobby3d.js, window.AOLobby, started and stopped here). Then short addresses and the seven
     own domains, the app list with section filters, how it works, FAQ. Every app link goes through the hub's redirect
     (/<key>), never straight to the app, so visits are counted and an admin can point the subdomain apps at their
     .anvil.app addresses while a subdomain isn't connected yet."""
