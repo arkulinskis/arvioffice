@@ -62,7 +62,84 @@ SEO = {
  ],
  "free": True,
  "site": "https://arvioffice.com",
- "updated": "2026-12-19",
+ "hub_sections": [
+  {
+   "name": "Business tools",
+   "apps": [
+    [
+     "Sheetsmith",
+     "https://sheetsmith.arvioffice.com/",
+     "Upload an Excel workbook with its tables, formulas, rules and VBA macros and get a web app plus a small Python server that runs on your local network."
+    ],
+    [
+     "Fillfox",
+     "https://fillfox.arvioffice.com/",
+     "A free form builder: write a form like a document, share a link, see every answer and where people stopped. Logic, quizzes and signatures included."
+    ],
+    [
+     "HR Platform",
+     "https://hr.arvioffice.com/",
+     "Employee records, org chart, time off, hiring with a careers page, onboarding, reviews, eNPS and HR reports in one private workspace for small companies."
+    ],
+    [
+     "AutoAgile",
+     "https://autoagile.arvioffice.com/",
+     "Kanban, sprints and roadmaps for crews of humans and AI developers. Complexity-gate estimates, an agent API, and levels that unlock as your crew matures."
+    ],
+    [
+     "ML Showcase",
+     "https://ml.arvioffice.com/",
+     "52 working AI demos: face tracking, private transcripts, voices, background removal, receipt reading, meaning search and Claude agents, with install steps."
+    ],
+    [
+     "Ticker Desk",
+     "https://tickerdesk.arvioffice.com/",
+     "Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR."
+    ],
+    [
+     "Prepsto",
+     "https://prepsto.com/",
+     "A feedback panel you drop on any site with one link. Collect, triage and turn customer feedback into user stories, and let people track what happens to their idea."
+    ],
+    [
+     "Clearstone",
+     "https://appclearstone.com/",
+     "Answer eight questions to see which compliance frameworks your app needs (SOC 2, ISO 27001, HIPAA, Law 25, medical device rules), then work one plan."
+    ],
+    [
+     "VitalRPA",
+     "https://vitalrpa.com/",
+     "Website robots for busy teams: uptime checks every hour, SSL and domain expiry watch, a visitor beacon under 1 KB, and playbooks that act when something breaks."
+    ],
+    [
+     "RoboIntern",
+     "https://robointern.com/",
+     "Describe your data as a list of columns; RoboIntern ranks the right machine-learning models, explains the maths, and writes the Python to train and predict."
+    ]
+   ]
+  },
+  {
+   "name": "Customers and bookings",
+   "apps": [
+    [
+     "Good Landlord",
+     "https://goodlandlord.arvioffice.com/",
+     "Track rent, expenses, mortgage and long-term profit for your rentals, and give tenants a private, tamper-evident record of messages and repairs."
+    ],
+    [
+     "ArviBook",
+     "https://arvibook.com/",
+     "Find and book yoga classes across Montréal studios with one account. Studios get scheduling, passes, teacher subs and pay, with no commission and no contract."
+    ],
+    [
+     "ArviStay",
+     "https://arvistay.com/",
+     "Make a beautiful Art Nouveau website for your hotel: rooms, videos, 360-degree tours, a 3D neighbourhood map and an hour-by-hour stay plan for every kind of guest."
+    ]
+   ]
+  }
+ ],
+ "updated": "2026-12-23",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#f4f1ea",
@@ -147,6 +224,8 @@ def llms_txt(o):
     pages = [[g["title"], g["path"]] for g in guides()] + list(s.get("pages") or [])
     if pages:  # more pages worth reading: [title, path]
         out += ["## Pages", ""] + ["- [%s](%s%s)" % (n, o, p) for n, p in pages] + [""]
+    for sec in s.get("hub_sections") or []:
+        out += ["## %s" % sec["name"], ""] + ["- [%s](%s): %s" % (n, u, d) for n, u, d in sec["apps"]] + [""]
     if s.get("same_as"):
         out += ["## %s elsewhere" % s["name"], ""] + ["- %s" % u for u in s["same_as"]] + [""]
     if s.get("keywords"):
@@ -318,9 +397,16 @@ Questions: <a href="mailto:arkvital@outlook.com">arkvital@outlook.com</a>. A sho
        "desc": e(s["description"]), "kw": e(", ".join(s.get("keywords", []))), "o": e(o), "icon": e(s.get("icon", "og-image.png")),
        "ld": _ld(o), "style": _style(), "title": e(s["title"]), "paras": paras, "who": who,
        "dis": ("<p>%s</p>" % e(s["disambiguation"])) if s.get("disambiguation") else "",
-       "guide_block": _guide_list(o) + "\n" if guides() else "",
+       "guide_block": (_guide_list(o) + "\n" if guides() else "") + _apps_list(),
        "feat_block": ("<h2>What you can do</h2><ul>%s</ul>" % feats) if feats else "",
        "faq_block": ("<h2>Questions</h2>%s" % faq) if faq else ""}
+
+
+def _apps_list():
+    """Hub sites only (from portfolio.json): plain links to every app of the hub, so crawlers find them without JavaScript."""
+    e = html.escape
+    return "".join("<h2>%s</h2><ul>%s</ul>\n" % (e(sec["name"]), "".join(
+        '<li><a href="%s">%s</a>: %s</li>' % (e(u), e(n), e(d)) for n, u, d in sec["apps"])) for sec in SEO.get("hub_sections") or [])
 
 
 def _guide_list(o, skip=None):
