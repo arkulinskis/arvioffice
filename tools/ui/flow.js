@@ -54,6 +54,7 @@
     } else {
       const inRoom = (n) => { const r = $('.ao-room'); return !r.hidden && !r.classList.contains('is-shut') && $('[data-lb="rm-name"]').textContent === n && $$('.ao-rm-dot').length === 4; };
       await until(() => inRoom('HR Platform'), 'the HR suite opens', 60000);
+      ok(location.hash === '#room/hr-platform' && /HR Platform room/.test(document.title), 'suite: the room has its own address');
       ok($('[data-lb="rm-go"]').getAttribute('href') === '/hr', 'suite: Open goes through the hub redirect');
       readable('[data-lb="rm-go"]', 'suite: the Open button text is readable');
       ok($('.ao-rm-lift [aria-current]').textContent === '201' && $$('.ao-rm-lift button').length === 14, 'suite: the lift panel lists fourteen suites and marks this one');
@@ -79,12 +80,17 @@
       $('.ao-rm-lift button[data-s="104"]').click();
       await until(() => inRoom('Good Landlord'), 'the lift goes to suite 104', 60000);
       ok($('[data-lb="note"]').hidden, 'suite: the note closes when the lift leaves');
+      ok(location.hash === '#room/good-landlord', 'suite: the address follows the lift');
       $('.ao-room [data-lb-day]').click();
       await until(() => $('.ao-lobby.is-day') && $('.ao-room [data-lb-day]').getAttribute('aria-pressed') === 'true', 'suite: Daylight switches on');
       $('.ao-room [data-lb-day]').click();
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       await until(() => $('.ao-room').hidden && location.hash === '#landing' && document.activeElement === $('.ao-lb-row[data-s="104"]'), 'suite: Escape goes back to the street and to the board line');
       ok(!document.documentElement.classList.contains('ao-visiting'), 'suite: the page scrolls again after leaving');
+      const street = $('.ao-lobby'); location.hash = '#room/101';
+      await until(() => inRoom('PlanPlate'), 'suite: a room link opens its room', 60000);
+      history.back();
+      await until(() => $('.ao-room').hidden && location.hash === '#landing' && $('.ao-lobby') === street, 'suite: Back returns to the same street');
     }
     ok($$('.ao-own a').length === 7, 'landing: the seven own domains are listed');
     ok($$('.ao-app').length === 14 && /14 apps/.test($('.anvil-role-ao-count').textContent), 'landing: fourteen app cards');

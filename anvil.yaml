@@ -494,7 +494,7 @@ native_deps:
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="x7j2w83" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
     <link rel="stylesheet" href="_/theme/app.css?v=d3804c28ae">
-    <script src="_/theme/lobby3d.js?v=8fb0d01dda"></script>
+    <script src="_/theme/lobby3d.js?v=a5560f98af"></script>
     <script src="_/theme/app-kit.js?v=14328428e5"></script>
 package_name: ArviOffice
 runtime_options:

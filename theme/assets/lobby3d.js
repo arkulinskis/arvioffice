@@ -195,13 +195,22 @@
     /* ---------- plain card, only when 3D is not available ---------- */
     const set = (k, v) => { const el = q(k); if (el) el.textContent = v; };
     const forWho = a => 'For ' + a.who.charAt(0).toLowerCase() + a.who.slice(1);
+    /* every room has its own address, #room/<app name> (user, 2026-12-24); a suite number or the app's key works too.
+       router.py opens this page for it and leaves moves between the street and the rooms to this engine. */
+    const slug = a => a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), titleAt = document.title;
+    const asked = () => { const m = /^#\/?room\/([^/?]+)/.exec(location.hash); if (!m) return null; const w = m[1].toLowerCase(); return apps.find(a => w === slug(a) || w === a.key || w === a.suite) || null; };
+    const streetAt = /^#\/?room\b/.test(location.hash) ? '#landing' : location.href;
+    function address(a) {
+      const to = a ? '#room/' + slug(a) : streetAt; document.title = a ? a.name + ' room · ArviOffice' : titleAt;
+      if (a && !pushed && asked() === null) { history.pushState({ aoSuite: 1 }, '', to); pushed = true; } else history.replaceState(a ? history.state : null, '', to);
+    }
     function openCard(a) {
       set('no', 'Suite ' + a.suite + ' · Floor ' + a.floor + ', ' + FLOORS[a.floor]); set('name', a.name); set('kind', a.kind); set('line', a.line); set('who', forWho(a));
       const go = q('go'); go.textContent = 'Open ' + a.addr; go.href = a.go;
       panel.hidden = false; requestAnimationFrame(() => panel.classList.add('is-open')); q('close').focus({ preventScroll: true }); cardFor = a;
     }
     let cardFor = null;
-    function closeCard() { if (!cardFor) return; panel.classList.remove('is-open'); panel.hidden = true; cardFor.row.focus({ preventScroll: true }); cardFor = null; }
+    function closeCard() { if (!cardFor) return; panel.classList.remove('is-open'); panel.hidden = true; cardFor.row.focus({ preventScroll: true }); cardFor = null; if (asked()) address(null); }
     on(q('close'), 'click', closeCard);
 
     /* ---------- day / evening, one switch for the street and the rooms ---------- */
@@ -348,18 +357,29 @@
       const askBtn = q('ask'), sayBox = q('say'), voice = document.createElement('video'); voice.playsInline = true; voice.preload = 'auto'; let hostUrl = '', hostFor = '';
       function askLabel(state) { const h = notes[suite].host; if (h) askBtn.querySelector('span').textContent = state === 'on' ? 'Stop ' + h.n : state === 'wait' ? h.n + ' is coming' : W <= 820 ? 'Ask ' + h.n : 'Let ' + h.n + ' explain'; askBtn.setAttribute('aria-busy', state === 'wait' ? 'true' : 'false'); }
       function setHost(n) { askBtn.hidden = !n.host; if (!n.host) return; askBtn.querySelector('img').src = url('ao-face-' + n.host.c + '.webp'); askLabel(); }
-      function figure() {   // a cut-out standing in the room, turned to the visitor, with a soft shadow under the shoes
+      function figure() {   // an adviser made of light (user, 2026-12-24: a full cut-out looked like it hung in mid-air): a clear gold halo behind the shoulders, the legs dissolve into light, a slow float
         const t = new T.VideoTexture(voice); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false;
-        const m = new T.Mesh(new T.PlaneGeometry(1.73, 2.162), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { v: { value: t }, o: { value: 0 }, day: { value: dayNow } },
-          vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-          fragmentShader: `varying vec2 u;uniform sampler2D v;uniform float o,day;void main(){vec3 c=texture2D(v,vec2(u.x*.5,u.y)).rgb;float a=smoothstep(.1,.9,texture2D(v,vec2(.5+clamp(u.x,.004,.996)*.5,u.y)).r);
-            c=pow(max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.25),0.),vec3(1.28));   // the studio's flat light becomes the room's: deeper, warm from the lamps, darker at the floor
-            gl_FragColor=vec4(c*mix(vec3(1.2,1.02,.84)*mix(.62,1.,smoothstep(0.,.75,u.y)),vec3(1.12),day),a*o);}` }));
-        const sh = new T.Mesh(new T.PlaneGeometry(1.1, .8), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { o: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-          fragmentShader: 'varying vec2 u;uniform float o;void main(){gl_FragColor=vec4(.04,.03,.02,.6*o*smoothstep(1.,.1,length(u)));}' }));
-        const tall = W / H < 1, az = tall ? .13 : .43, d = tall ? 1.75 : 2.5, floor = tall ? -1.95 : -1.55, x = Math.sin(az) * d, z = -Math.cos(az) * d;   // on a phone nearer and lower, under the story
-        m.position.set(x, floor + 1.081 - .1, z); m.rotation.y = -az; m.renderOrder = 4; sh.position.set(x, floor + .01, z); sh.rotation.set(-Math.PI / 2, 0, -az); sh.renderOrder = 3; m.frustumCulled = sh.frustumCulled = false; scene.add(sh); scene.add(m);
-        return { m, sh, t };
+        const vs = 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', opt = { transparent: true, depthTest: false, depthWrite: false, vertexShader: vs };
+        const m = new T.Mesh(new T.PlaneGeometry(1.73, 2.162), new T.ShaderMaterial({ ...opt, uniforms: { v: { value: t }, o: { value: 0 }, day: { value: dayNow } },
+          fragmentShader: `varying vec2 u;uniform sampler2D v;uniform float o,day;float A(vec2 p){return smoothstep(.1,.9,texture2D(v,vec2(.5+clamp(p.x,.004,.996)*.5,p.y)).r);}
+            void main(){vec3 c=texture2D(v,vec2(u.x*.5,u.y)).rgb;float a=A(u);
+            c=pow(max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.25),0.),vec3(1.28))*mix(vec3(1.2,1.04,.88),vec3(1.12),day);
+            float rim=a*(1.-.25*(A(u+vec2(.012,0.))+A(u-vec2(.012,0.))+A(u+vec2(0.,.01))+A(u+vec2(.008,.008))));   // the halo catches the outline
+            float low=1.-smoothstep(.2,.5,u.y);c=mix(c+vec3(1.,.8,.45)*rim*.4*(1.-low),vec3(1.,.9,.68),low*.75);
+            gl_FragColor=vec4(c,a*o*smoothstep(.2,.5,u.y)*smoothstep(0.,.05,u.x));}` }));
+        const sh = new T.Mesh(new T.PlaneGeometry(3, 3), new T.ShaderMaterial({ ...opt, uniforms: { o: { value: 0 }, t: { value: 0 }, day: { value: dayNow } },
+          fragmentShader: `varying vec2 u;uniform float o,t,day;float h(float n){return fract(sin(n*91.7)*4375.5);}
+            void main(){vec2 p=(u-.5)*3.;float r=length(p),g=atan(p.y,p.x),R=.68*(.9+.1*o),w=fwidth(r);
+            float ring=1.-smoothstep(.011,.011+w*1.5,abs(r-R)),fine=1.-smoothstep(.003,.003+w*1.5,abs(r-R-.055));
+            float disc=(1.-smoothstep(R-w,R+w,r))*(.5+.36*smoothstep(R,0.,r)),glow=.42*exp(-max(r-R,0.)*7.);
+            float ray=pow(.5+.5*cos(g*24.+t*.12),8.)*smoothstep(R+.06,R+.09,r)*(1.-smoothstep(R+.12,R+.34+.08*cos(g*12.+t*.2),r))*.55;
+            float a=max(max(ring,fine*.8),max(disc,max(glow,ray)));
+            for(int i=0;i<14;i++){float k=float(i),f=fract(h(k)+t*(.03+.03*h(k+9.)));vec2 q=vec2((h(k+3.)-.5)*1.1+.05*sin(t*.7+k*2.),-1.2+f*1.1);float s=.007+.009*h(k+5.);a=max(a,(1.-smoothstep(s*.5,s,length(p-q)))*sin(f*3.14));}   // sparks rising where the legs fade
+            vec3 c=mix(vec3(1.,.93,.74),vec3(1.,.76,.32),max(ring,fine));c=mix(c,mix(c,vec3(.86,.6,.16),max(ring,max(fine,ray))),day);
+            gl_FragColor=vec4(c,a*o);}`, extensions: { derivatives: true } }));
+        const tall = W / H < 1, az = tall ? .13 : .43, d = tall ? 1.75 : 2.5, y = (tall ? -1.95 : -1.55) + .98, x = Math.sin(az) * d, z = -Math.cos(az) * d;   // on a phone nearer and lower, under the story
+        m.position.set(x, y, z); sh.position.set(x, y + .43, z); m.renderOrder = 4; sh.renderOrder = 3; m.frustumCulled = sh.frustumCulled = false; scene.add(sh); scene.add(m);
+        return { m, sh, t, y };
       }
       async function ask() {
         if (guide) { hush(); return; }
@@ -375,7 +395,8 @@
         g.fig = figure(); askLabel('on'); wy = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI - (W / H < 1 ? 0 : .1); wp = rest(); wf = wide(); room.classList.add('is-told'); wake();
       }
       function guideTick(go) {
-        const g = guide; if (!g.fig) return false; g.o = go(g.o, 1, .14); const u = g.fig.m.material.uniforms; u.o.value = g.o; u.day.value = dayNow; g.fig.sh.material.uniforms.o.value = g.o;
+        const g = guide; if (!g.fig) return false; g.o = go(g.o, 1, .14); const u = g.fig.m.material.uniforms; u.o.value = g.o; u.day.value = dayNow; const hu = g.fig.sh.material.uniforms, now = reduce ? 0 : voice.currentTime; hu.o.value = g.o; hu.day.value = dayNow; hu.t.value = now;
+        const up = g.fig.y + .025 * Math.sin(now * 1.3) - .12 * (1 - g.o); g.fig.m.position.y = up; g.fig.sh.position.y = up + .43; g.fig.m.quaternion.copy(camera.quaternion); g.fig.sh.quaternion.copy(camera.quaternion);   // square to the screen, so the halo stays a circle
         const t = voice.currentTime, L = g.h.lines; let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++;
         if (i !== g.at) {
           g.at = i; sayBox.textContent = L[i][2]; sayBox.hidden = false;
@@ -462,35 +483,37 @@
       lift.querySelectorAll('button').forEach(b => { if (b.dataset.s === a.suite) { b.setAttribute('aria-current', 'true'); requestAnimationFrame(() => { lift.scrollLeft = b.offsetLeft - lift.clientWidth / 2; }); } else b.removeAttribute('aria-current'); });
       const i = walk.indexOf(a), n = k => walk[(i + k + walk.length) % walk.length]; q('prev').setAttribute('aria-label', 'Previous suite: ' + n(-1).name); q('next').setAttribute('aria-label', 'Next suite: ' + n(1).name);
     }
-    async function visit(a) {
+    async function visit(a, direct) {     // direct: from a shared link, straight to the lift doors without the flight
       if (!street) return openCard(a);          // no WebGL (or still loading): the plain card
       if (busy) return; busy = true;
       try {
         if (inside) inside.hush();
         const first = !roomFor; if (!inside) inside = makeInside();
         if (!notes) notes = await fetch(url('ao-rooms.json')).then(r => { if (!r.ok) throw new Error('rooms ' + r.status); return r.json(); });
-        const flight = first ? street.fly(a) : null;
-        if (!first) { room.classList.add('is-shut'); await wait(reduce ? 0 : 430); }
+        const flight = first && !direct ? street.fly(a) : null;
+        if (!first) { room.classList.add('is-shut'); await wait(reduce ? 0 : 430); if (!alive || !roomFor) return; }
         let ready = false; roomFor = a; const got = inside.load(a).then(() => { ready = true; });
         got.catch(() => {});
         if (first) {
-          await flight; label(a); if (!ready) room.classList.add('is-shut'); room.hidden = false; void room.offsetWidth; room.classList.add('is-in'); inside.open = true;
-          document.documentElement.classList.add('ao-visiting'); root.classList.remove('is-flying'); if (!pushed) { history.pushState({ aoSuite: 1 }, '', location.href); pushed = true; }
+          await flight; if (!alive || !roomFor) return; label(a); if (!ready) room.classList.add('is-shut'); room.hidden = false; void room.offsetWidth; room.classList.add('is-in'); inside.open = true;
+          document.documentElement.classList.add('ao-visiting'); root.classList.remove('is-flying'); address(a);
           q('leave').focus({ preventScroll: true });
-        } else label(a);
+        } else { label(a); address(a); }
         await got; if (!alive || !roomFor) return; inside.wake(); await wait(60); room.classList.remove('is-shut'); setHot(null);
       } catch (e) {     // a picture did not arrive: say so by showing the plain card, never an empty room
         if (alive) { shut(); openCard(a); }
-      } finally { busy = false; }
+      } finally { busy = false; const w = alive && roomFor && asked(); if (w && w !== roomFor) visit(w); }     // Back or Forward to another room while this one was loading
     }
     function shut() {
       root.classList.remove('is-flying');
       room.classList.remove('is-in', 'is-shut', 'has-note', 'was-dragged'); room.hidden = true; if (inside) { inside.open = false; inside.rest(); } document.documentElement.classList.remove('ao-visiting');
       const a = roomFor; roomFor = null; if (street) street.wake(); if (a) { a.row.focus({ preventScroll: true }); }
-      if (pushed) { pushed = false; if (history.state && history.state.aoSuite) history.back(); }
+      document.title = titleAt; if (pushed && history.state && history.state.aoSuite) { pushed = false; history.back(); } else { pushed = false; if (asked()) address(null); }
     }
     function leave() { if (roomFor) shut(); }
-    on(window, 'popstate', () => { if (roomFor) { pushed = false; shut(); } });     // the browser's Back leaves the room, not the site
+    on(window, 'popstate', () => {     // the browser's Back leaves the room, not the site; Forward or another room's link goes in
+      const a = asked(); if (a && a === roomFor) return; if (a) { pushed = !!(history.state && history.state.aoSuite); if (cardFor) closeCard(); visit(a, true); } else if (roomFor) { pushed = false; shut(); }
+    });
     on(window, 'keydown', e => {
       if (e.key === 'Escape') { if (cardFor) return closeCard(); if (roomFor && !(inside && (inside.hush() || inside.hide()))) leave(); return; }
       if (!roomFor) return;
@@ -502,16 +525,18 @@
       }
     });
 
+    const link = asked(), noRoom = () => { root.classList.add('ao-lb-nogl'); if (link && alive) { room.hidden = true; room.classList.remove('is-in', 'is-shut'); document.documentElement.classList.remove('ao-visiting'); openCard(link); } };
+    if (link) { label(link); room.classList.add('is-shut', 'is-in'); room.hidden = false; document.documentElement.classList.add('ao-visiting'); }     // the closed doors with its number while everything loads
     /* ---------- start: poster first, then the living picture on top ---------- */
     loadThree().then(async t => {
       T = t; let renderer;
-      try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { root.classList.add('ao-lb-nogl'); return; }
+      try { renderer = new T.WebGLRenderer({ antialias: true }); } catch (e) { noRoom(); return; }
       const [idle, lit, dep, cab, box] = await Promise.all([image(url(small ? 'ao-street-s.webp' : 'ao-street.webp')), image(url(small ? 'ao-street-lit-s.webp' : 'ao-street-lit.webp')), image(url('ao-street-depth.png')), image(url('ao-cab.webp')), fetch(url('ao-rooms.json')).then(r => r.json())]);
       if (!alive) { renderer.dispose(); return; }
       notes = box; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.domElement.className = 'ao-lb-canvas'; renderer.domElement.setAttribute('aria-hidden', 'true'); view.insertBefore(renderer.domElement, plate);
       street = makeStreet(renderer, idle, lit, dep, { img: cab, box: box.cab }); if (day) street.day(true);
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ao-lb-ready')));
-    }).catch(() => { root.classList.add('ao-lb-nogl'); });
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ao-lb-ready'))); if (link && !roomFor && asked() === link) visit(link, true);
+    }).catch(noRoom);
 
     return {
       dispose() {

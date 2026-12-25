@@ -21,7 +21,7 @@ PAGES = {
 }
 NAV = [("home", "Apps", "grid")]
 APP_NAME = "ArviOffice"
-_r: dict = {"after": "", "listening": False}
+_r: dict = {"after": "", "listening": False, "page": ""}
 
 
 def _form(name):
@@ -60,6 +60,8 @@ def home_page():
 def show():
     """Open the page for the current address."""
     name, args = parse(window.location.hash)
+    if name == "room":  # #room/<app>: the front page, which opens that room itself (lobby3d.js)
+        name, args = "landing", []
     app = catalog.find(name) if name not in PAGES else None
     if app is not None:
         window.location.replace("/" + app["key"])  # the server redirect counts the visit and sends them on
@@ -79,6 +81,7 @@ def show():
     window.UI_READY = False
     page = _form(name)(args=args)
     anvil.open_form(page)
+    _r["page"] = name
     shell = getattr(page, "layout", None)
     if shell is not None and hasattr(shell, "refresh"):
         shell.refresh(name)  # Anvil reuses the layout between pages: tell it who is signed in and which page is open
@@ -114,8 +117,20 @@ def remember_after(target):
     _r["after"] = target
 
 
+def _in_building(address):
+    """True when moving between a room and the street of the front page that is already open: its engine does the work."""
+    name = parse(window.location.hash)[0]
+    if _r["page"] != "landing":
+        return False
+    if name == "room":
+        return True
+    was = parse(str(address or "").partition("#")[2])[0]
+    return was == "room" and (name == "landing" or (not name and home_page() == "landing"))
+
+
 def _on_hash(event):
-    show()
+    if not _in_building(event.oldURL):
+        show()
 
 
 def start():

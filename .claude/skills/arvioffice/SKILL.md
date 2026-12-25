@@ -42,6 +42,8 @@ an Actor Troop character with voice and subtitles, the story follows their sente
 play a room as video. Each room is a sharp Cycles still (`-<when>.webp` + the double-density front `-f.webp`) WITHOUT its moving
 objects; those are real geometry with recorded motion (`-live.bin`), drawn by `makeLive` in the room's own light (`-probe.png`),
 with Blender's film look (`ao-lut.png`) and hidden behind the still by its distances (`-z.webp`). Only the hosts are video. 
+**Hosts are advisers of light** (user: "floating in mid air"): gold halo, legs dissolve into light, slow float; never a full standing cut-out.
+**Room addresses**: `#room/<app name>` (or suite number / key), e.g. `#room/planplate`; the engine sets them, router.py opens the landing page for them.
 **Words** (user: "small on my 1440p, should be good for 1080p, 1440p and 4K, lighter background, the explanation should be clear"):
 everything in `.ao-lobby` / `.ao-room` is sized in `calc(N * var(--u))` (one design pixel that grows with the window; 1px on phones), on solid
 paper with dark ink, body text at least 20 design px. Never plain px font sizes there. The local test server answers 500 with 3+ browsers at once. Every line must be a real
