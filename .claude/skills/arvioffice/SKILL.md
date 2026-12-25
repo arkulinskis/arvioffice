@@ -41,7 +41,10 @@ beats (stories.py, 12 s loop) beside three captions; **hosts** (user: "actor tro
 an Actor Troop character with voice and subtitles, the story follows their sentences (hosts.py). **The mix** (user: "haziness looks really bad, sharpness is much better"): never
 play a room as video. Each room is a sharp Cycles still (`-<when>.webp` + the double-density front `-f.webp`) WITHOUT its moving
 objects; those are real geometry with recorded motion (`-live.bin`), drawn by `makeLive` in the room's own light (`-probe.png`),
-with Blender's film look (`ao-lut.png`) and hidden behind the still by its distances (`-z.webp`). Only the hosts are video. Every line must be a real
+with Blender's film look (`ao-lut.png`) and hidden behind the still by its distances (`-z.webp`). Only the hosts are video. 
+**Words** (user: "small on my 1440p, should be good for 1080p, 1440p and 4K, lighter background, the explanation should be clear"):
+everything in `.ao-lobby` / `.ao-room` is sized in `calc(N * var(--u))` (one design pixel that grows with the window; 1px on phones), on solid
+paper with dark ink, body text at least 20 design px. Never plain px font sizes there. The local test server answers 500 with 3+ browsers at once. Every line must be a real
 feature. Sound only after the button; Pause / Stop always there; reduced motion plays only when pressed. RULE: nothing moves on scroll; the camera moves only when
 the visitor points, drags or clicks. The building's sizes in lobby3d.js (PITCH, FH, LOBBY, CAM, AIM, FOV) must match city.py
 and exterior.py.
