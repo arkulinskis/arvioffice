@@ -4,9 +4,11 @@
    name plate. A click flies in through the window. Suites: 14 path-traced 360-degree rooms on their depth maps: drag, arrow
    keys or the brass dots to look around, a day/evening switch, a lift panel to every other suite, and the app's Open link
    (a.go = /<key>, the hub redirect, so visits are counted).
-   Every room acts out what its app does (user, 2026-12-24): a 12-second loop in three beats, rendered in Blender for the moving
-   part of the panorama only (ao-<suite>-night|day.mp4 + -mask.webp), beside three captions that light up with it (steps in
-   ao-rooms.json). A caption replays its beat; Pause stops everything.
+   Every room acts out what its app does (user, 2026-12-24): a 12-second loop in three beats beside three captions that light up
+   with it (steps in ao-rooms.json). A caption replays its beat; Pause stops everything. The room is a sharp Cycles still without
+   its moving objects; those are real geometry drawn here (ao-<suite>-live.bin: one mesh, one matrix per moving group), lit by a
+   light probe taken in the room, with Blender's own film look (ao-lut.png), hidden behind the still by its depth (-z.webp) and
+   casting soft shadows on it (user: "haziness looks really bad, sharpness is much better": no video in the rooms but the host).
    Every room has a host (user, 2026-12-24): an Actor Troop character who walks the visitor through it, with voice and subtitles,
    when the button is pressed (ao-host-<suite>.mp4: picture left, cut-out right; lines with their times in ao-rooms.json). Lines
    2 to 4 are the three beats: the story jumps to the beat and plays at the speed of the sentence.
@@ -19,7 +21,8 @@
 (function () {
   'use strict';
 
-  const V = '2';                                  // bump when the pictures change
+  const EXPO = { night: Math.pow(2, .6), day: Math.pow(2, .9) };   // the film exposure of the renders (live.py)
+  const V = '3';                                  // bump when the pictures change
   const FLOORS = { 1: 'Customers', 2: 'Team', 3: 'Quality', 4: 'Lab' };
   const CH = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', NAMEW = 13;
   const IDLE_TEXT = 'Point at a window or a name. Click to step inside.';
@@ -64,6 +67,67 @@
     const m = new T.Mesh(g, mat); m.frustumCulled = false; return m;
   }
   function dropMesh(m) { if (!m) return; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+
+  /* ---------- live objects ---------- */
+  async function unpack(res) {   // see pack_live.py
+    if (!res.ok) throw new Error('live ' + res.status); if (!window.DecompressionStream) throw new Error('no gzip');
+    const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    let o = 4 + n; const get = (C, k) => { const a = new C(buf, o, k); o += k * C.BYTES_PER_ELEMENT; return a; }, sum = a => { for (let i = 1; i < a.length; i++) a[i] += a[i - 1]; return a; };
+    h.index = new Uint32Array(sum(get(Int32Array, h.t)).buffer.slice(4 + n, 4 + n + h.t * 4)); h.base = get(Float32Array, h.g * 13);
+    const xyz = [0, 1, 2].map(() => sum(get(Uint16Array, h.v))); h.pos = new Float32Array(h.v * 3); for (let i = 0; i < h.v; i++) for (let c = 0; c < 3; c++) h.pos[i * 3 + c] = xyz[c][i] / 65535 * h.sz[c] + h.mn[c];
+    h.grp = get(Uint16Array, h.v); h.move = h.ch.map(() => sum(get(Uint16Array, h.n)));
+    const mix = (C) => { const p = [0, 1, 2, 3].map(() => get(C, h.v)), a = new C(h.v * 4); for (let i = 0; i < h.v; i++) for (let c = 0; c < 4; c++) a[i * 4 + c] = p[c][i]; return a; }; h.nrm = mix(Int8Array); h.col = mix(Uint8Array); return h;
+  }
+  function pixels(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; }
+  function makeLight(T, renderer, img) {   // the room's light, as three.js wants it
+    const p = pixels(img), w = img.width, h = img.height / 2, f = new Float32Array(w * h * 4), mean = [0, 0, 0]; let all = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((h - 1 - y) * w + x) * 4, j = (y * w + x) * 4, e = Math.pow(2, p[i + w * h * 4] - 128) / 255; const k = Math.cos(((y + .5) / h - .5) * Math.PI); all += k; for (let c = 0; c < 3; c++) { f[j + c] = p[i + c] * e; mean[c] += Math.min(f[j + c], 40) * k; } f[j + 3] = 1; }
+    const t = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true;
+    const g = new T.PMREMGenerator(renderer), rt = g.fromEquirectangular(t); t.dispose(); g.dispose(); rt.mean = mean.map(x => x / all); return rt;
+  }
+  const FRONT = [1 / 3, .25, 1 / 3, .5];   // the sharp part of the panorama: x, y, width, height (y from below)
+  function makeLive(T, renderer, h, lutImg, zTex) {
+    const g = new T.BufferGeometry(), at = (n, a, k, norm) => g.setAttribute(n, new T.BufferAttribute(a, k, norm)); at('position', h.pos, 3); at('nr', h.nrm, 4, true); at('co', h.col, 4, true); at('grp', h.grp, 1); g.setIndex(new T.BufferAttribute(h.index, 1));
+    const now = new Float32Array(h.g * 16), tk = new T.DataTexture(now, 4, h.g, T.RGBAFormat, T.FloatType), mt = new Float32Array(h.m.length * 8); h.m.forEach((m, i) => mt.set([m[0], m[1], m[2], 0, m[3], m[4], m[5], 0], i * 8));
+    const mats = new T.DataTexture(mt, 2, h.m.length, T.RGBAFormat, T.FloatType); mats.needsUpdate = true; const lut = texture(T, lutImg); lut.flipY = true;
+    const U = { tk: { value: tk }, mats: { value: mats }, lut: { value: lut }, zt: { value: zTex }, expo: { value: 1.5 }, sun: { value: 0 }, show: { value: 0 }, amb: { value: new T.Vector3(1, 1, 1) }, front: { value: new T.Vector4(...FRONT) } };
+    const place = 'attribute float grp;uniform highp sampler2D tk;vec4 K(int c){return texelFetch(tk,ivec2(c,int(grp+.5)),0);}vec3 put(vec3 p){vec4 q=vec4(p,1.);return vec3(dot(K(0),q),dot(K(1),q),dot(K(2),q));}\n';
+    const m = new T.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: .08, side: T.DoubleSide, transparent: true });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = place + 'attribute vec4 nr;attribute vec4 co;uniform highp sampler2D mats;varying vec3 vP;varying vec4 vC;varying vec3 vM;varying vec3 vE;\n' + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', 'vec3 a0=K(0).xyz,a1=K(1).xyz,a2=K(2).xyz;vec3 objectNormal=normalize(vec3(dot(cross(a1,a2),nr.xyz),dot(cross(a2,a0),nr.xyz),dot(cross(a0,a1),nr.xyz))+1e-12);')
+        .replace('#include <begin_vertex>', 'vec3 transformed=put(position);vP=transformed;vC=vec4(co.rgb*co.rgb,nr.w);int mi=int(co.a*255.+.5);vM=texelFetch(mats,ivec2(0,mi),0).xyz;vE=texelFetch(mats,ivec2(1,mi),0).xyz*K(3).x;');
+      sh.fragmentShader = `varying vec3 vP;varying vec4 vC;varying vec3 vM;varying vec3 vE;uniform sampler2D lut,zt;uniform float expo,sun,show;uniform vec3 amb;uniform vec4 front;
+        vec3 film(vec3 c){vec3 g=clamp((log2(max(c,1e-6))+10.)/16.,0.,1.)*31.;float b=floor(min(g.b,30.)),f=g.b-b;vec2 u=vec2((g.r+.5)/1024.,(g.g+.5)/32.);return mix(texture2D(lut,u+vec2(b/32.,0.)).rgb,texture2D(lut,u+vec2((b+1.)/32.,0.)).rgb,f);}
+        ` + sh.fragmentShader
+        .replace('#include <clipping_planes_fragment>', `vec3 dv=normalize(vP);vec2 pv=(vec2(atan(dv.x,-dv.z)/6.2831853+.5,asin(clamp(dv.y,-1.,1.))/3.1415927+.5)-front.xy)/front.zw;
+          if(pv.x>0.&&pv.x<1.&&pv.y>0.&&pv.y<1.&&length(vP)>texture2D(zt,pv).r*5.2+.8+.035)discard;`)
+        .replace('#include <color_fragment>', 'diffuseColor.rgb=vC.rgb;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.y;')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance=vE;').replace('#include <lights_physical_fragment>', T.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;', 'material.clearcoat = vM.z;'))
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse*.8,vC.rgb*(1.-vM.y)*amb*1.3,.5)*vC.a;reflectedLight.indirectSpecular*=vC.a*mix(mix(.4,.25,vM.z),1.,vM.y);')
+        .replace('#include <tonemapping_fragment>', 'vec3 fc=film(gl_FragColor.rgb*expo);float mx=max(fc.r,max(fc.g,fc.b)),pale=1.-(mx-min(fc.r,min(fc.g,fc.b)))/max(mx,.001);fc=mix(fc,pow(clamp(mix(vec3(dot(fc,vec3(.2126,.7152,.0722))),fc,1.+.5*pale),0.,1.),vec3(1.3)),sun);gl_FragColor=vec4(fc,show);').replace('#include <encodings_fragment>', '');
+    };
+    const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2;
+    /* soft shadows: how high the lowest live thing is above every spot of the floor plan, seen from below */
+    const S = 256, rt = new T.WebGLRenderTarget(S, S, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), sc = new T.Scene(), cam = new T.OrthographicCamera(-3.3, 3.3, 3.3, -3.3, 0, 6);
+    cam.position.set(0, -2, -1); cam.up.set(0, 0, 1); cam.lookAt(0, 4, -1); const low = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { tk: { value: tk } }, side: T.DoubleSide, vertexShader: place + 'varying float y;void main(){vec3 p=put(position);y=p.y;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(y,0.,0.,1.);}' })); low.frustumCulled = false; sc.add(low);
+    const cm = new T.Matrix4(), old = new T.Color();
+    for (let i = 0; i < h.g; i++) { for (let c = 0; c < 12; c++) now[i * 16 + c] = h.base[i * 13 + c]; now[i * 16 + 12] = h.base[i * 13 + 12]; }
+    return {
+      mesh, U, shadow: rt.texture, shadowM: cm, pose(t) {   // t: 0-1 of the loop
+        const x = (t % 1) * h.n, i = Math.floor(x) % h.n, j = (i + 1) % h.n, f = x - Math.floor(x);
+        for (let k = 0; k < h.ch.length; k++) { const c = h.ch[k], g_ = (c / 13) | 0, a = h.move[k][i], b = h.move[k][j], r = h.r[k], q = Math.abs(a - b) > 52000 ? a : a + (b - a) * f; now[g_ * 16 + c - g_ * 13] = r[0] + q / 65535 * (r[1] - r[0]); }   // big jumps (a letter being typed) do not glide
+        tk.needsUpdate = true; renderer.getClearColor(old); const al = renderer.getClearAlpha(); renderer.setClearColor(0x646464, 1); renderer.setRenderTarget(rt); renderer.setClearColor(new T.Color(99, 0, 0), 1); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.setClearColor(old, al);
+        cam.updateMatrixWorld(); cm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      },
+      dispose() { if (mesh.parent) mesh.parent.remove(mesh); g.dispose(); m.dispose(); low.material.dispose(); tk.dispose(); mats.dispose(); lut.dispose(); rt.dispose(); }
+    };
+  }
+  function makeClock(d) {   // the loop's time, used like a video
+    let at = 0, from = 0, rate = 1; const c = { duration: d, paused: true, get playbackRate() { return rate; }, set playbackRate(k) { c.currentTime = c.currentTime; rate = k; },
+      get currentTime() { return c.paused ? at : (at + (performance.now() - from) / 1000 * rate) % d; }, set currentTime(t) { at = t % d; from = performance.now(); }, play() { if (c.paused) { from = performance.now(); c.paused = false; } return Promise.resolve(); }, pause() { at = c.currentTime; c.paused = true; } }; return c;
+  }
 
   function makeRun(root, list) {
     const q = s => root.querySelector('[data-lb="' + s + '"]');
@@ -240,7 +304,7 @@
       const canvas = document.createElement('canvas'); canvas.className = 'ao-rm-canvas'; canvas.setAttribute('aria-hidden', 'true'); room.prepend(canvas);
       const renderer = new T.WebGLRenderer({ canvas, antialias: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       const scene = new T.Scene(), camera = new T.PerspectiveCamera(72, 1, .02, 200); camera.rotation.order = 'YXZ';
-      let mesh = null, pics = {}, suite = '', yaw = 0, pitch = 0, fov = 72, wy = 0, wp = 0, wf = 72, dayWant = 0, dayNow = 0, raf = 0, last = 0, still = 0, W = 1, H = 1, px = 0, py = 0, wx = 0, wz = 0, drag = null, marks = [], self, clips = {}, clip = null, paused = reduce, stopAt = 0, beat = -1, guide = null, rate = 1;
+      let mesh = null, pics = {}, suite = '', yaw = 0, pitch = 0, fov = 72, wy = 0, wp = 0, wf = 72, dayWant = 0, dayNow = 0, raf = 0, last = 0, still = 0, W = 1, H = 1, px = 0, py = 0, wx = 0, wz = 0, drag = null, marks = [], self, live = null, light = {}, clip = null, paused = reduce, stopAt = 0, beat = -1, guide = null, rate = 1;
       const wide = () => W / H < 1 ? 84 : 72, rest = () => W / H < 1 ? -.24 : -.06;   // on a phone the scene sits above the card
       function size() { W = room.clientWidth || innerWidth; H = room.clientHeight || innerHeight; renderer.setSize(W, H, false); camera.aspect = W / H; wake(); }
       const v = new T.Vector3();
@@ -251,10 +315,13 @@
         camera.rotation.set(pitch, yaw, 0); camera.position.set(Math.cos(yaw) * px * .1, py * .05, -Math.sin(yaw) * px * .1); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         if (guide && guideTick(go)) moving = true;
         if (mesh) {
-          const un = mesh.material.uniforms; un.day.value = dayNow;
-          ['night', 'day'].forEach((k, i) => { const c = clips[k]; if (!c || !c.live) return; c.w = go(c.w, 1, .12); (i ? un.wb : un.wa).value = c.w; if (c !== clip && !c.v.paused && Math.abs(dayNow - dayWant) < .01) c.v.pause(); });
+          const un = mesh.material.uniforms; un.day.value = dayNow; un.ta.value.z = go(un.ta.value.z, tiles.night ? 1 : 0, .2); un.tb.value.z = go(un.tb.value.z, tiles.day ? 1 : 0, .2);
+          if (live) {
+            const k = dayNow > .5 && light.day || !light.night ? 'day' : 'night', l = light[k]; if (l && live.mesh.material.envMap !== l.texture) { live.mesh.material.envMap = l.texture; live.mesh.material.needsUpdate = true; live.U.amb.value.fromArray(l.mean); }
+            live.U.expo.value = EXPO[k]; live.U.sun.value = k === 'day' ? 1 : 0;   /* daylight gets the richer colours of pack_live.py rich() */ live.U.show.value = go(live.U.show.value, 1, .12); un.so.value = live.U.show.value; live.pose(clip.v.currentTime / clip.v.duration);
+          }
         }
-        renderer.render(scene, camera); if (clip && clip.live) { tellBeat(); if (!clip.v.paused) moving = true; }
+        renderer.render(scene, camera); if (clip) { tellBeat(); if (!clip.v.paused) moving = true; }
         marks.forEach(m => { v.copy(m.p).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; m.el.classList.toggle('is-off', !on); if (on) m.el.style.transform = 'translate(' + ((v.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - v.y) / 2 * H).toFixed(1) + 'px)'; });
         still = moving || drag ? 0 : still + 1; if (still < 3) raf = requestAnimationFrame(draw);
       }
@@ -263,8 +330,8 @@
       function look(p, zoom) { wy = near(Math.atan2(-p.x, -p.z), 0); wy = wy + Math.round((yaw - wy) / (2 * Math.PI)) * 2 * Math.PI; wp = clamp(Math.atan2(p.y, Math.hypot(p.x, p.z)), -1.2, 1.2); wf = zoom || wf; wake(); }
       function turn(dy, dp) { wy += dy; wp = clamp(wp + dp, -1.25, 1.25); wake(); }
       /* ---------- the room's story ---------- */
-      const stepsEl = q('steps'), playBtn = q('play'); let stepBtns = [];
-      function dropClips() { Object.values(clips).forEach(c => { c.v.pause(); c.v.removeAttribute('src'); c.v.load(); URL.revokeObjectURL(c.url); c.t.dispose(); c.m.dispose(); }); clips = {}; clip = null; beat = -1; }
+      const stepsEl = q('steps'), playBtn = q('play'); let stepBtns = [], tiles = {}, zTex = null, lutImg = null;
+      function dropClips() { if (live) live.dispose(); live = null; clip = null; beat = -1; Object.values(light).forEach(l => l.dispose()); light = {}; Object.values(tiles).forEach(t => t.dispose()); tiles = {}; if (zTex) zTex.dispose(); zTex = null; }
       function setSteps(n) {
         beat = -1; stepsEl.textContent = ''; stepBtns = (n.steps || []).map((s, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<i aria-hidden="true">' + (i + 1) + '</i><span>' + esc(s) + '</span>'; b.onclick = () => replay(i); li.appendChild(b); stepsEl.appendChild(li); return b; });
         playBtn.hidden = true; mark(0);
@@ -274,8 +341,8 @@
         const d = clip.v.duration || 12, x = clip.v.currentTime / d * 3, i = Math.min(2, x | 0); mark(i); if (stepBtns[i]) stepBtns[i].style.setProperty('--p', (x - i).toFixed(3));
         if (stopAt && x >= stopAt - .06) { stopAt = 0; pause(true); }
       }
-      function pause(p) { paused = p; playBtn.textContent = p ? 'Play' : 'Pause'; playBtn.setAttribute('aria-label', p ? 'Play the animation' : 'Pause the animation'); if (clip && clip.live) { if (p) clip.v.pause(); else clip.v.play().catch(() => {}); } wake(); }
-      function replay(i) { hush(); mark(i); hide(true); wy = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; wp = rest(); if (clip && clip.live) { clip.v.currentTime = i / 3 * (clip.v.duration || 12) + .02; stopAt = reduce ? i + 1 : 0; pause(false); } wake(); }
+      function pause(p) { paused = p; playBtn.textContent = p ? 'Play' : 'Pause'; playBtn.setAttribute('aria-label', p ? 'Play the animation' : 'Pause the animation'); if (clip) { if (p) clip.v.pause(); else clip.v.play().catch(() => {}); } wake(); }
+      function replay(i) { hush(); mark(i); hide(true); wy = Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; wp = rest(); if (clip) { clip.v.currentTime = i / 3 * (clip.v.duration || 12) + .02; stopAt = reduce ? i + 1 : 0; pause(false); } wake(); }
       on(playBtn, 'click', () => { stopAt = 0; if (guide) hush(); pause(!paused); });
       /* ---------- the host ---------- */
       const askBtn = q('ask'), sayBox = q('say'), voice = document.createElement('video'); voice.playsInline = true; voice.preload = 'auto'; let hostUrl = '', hostFor = '';
@@ -312,51 +379,46 @@
         const t = voice.currentTime, L = g.h.lines; let i = 0; while (i < L.length - 1 && t >= L[i + 1][0]) i++;
         if (i !== g.at) {
           g.at = i; sayBox.textContent = L[i][2]; sayBox.hidden = false;
-          if (i > 0 && i < 4) { const d = clip && clip.live ? clip.v.duration || 12 : 12; speed(clamp(d / 3 / (L[i][1] - L[i][0]), .5, 1.6)); if (clip && clip.live) { clip.v.currentTime = (i - 1) / 3 * d + .02; pause(false); } else mark(i - 1); }
-          else { speed(1); if (!i && clip && clip.live) { clip.v.currentTime = .02; pause(true); } }
+          if (i > 0 && i < 4) { const d = clip ? clip.v.duration || 12 : 12; speed(clamp(d / 3 / (L[i][1] - L[i][0]), .5, 1.6)); if (clip) { clip.v.currentTime = (i - 1) / 3 * d + .02; pause(false); } else mark(i - 1); }
+          else { speed(1); if (!i && clip) { clip.v.currentTime = .02; pause(true); } }
         }
         return !voice.paused;
       }
       function speed(k) { rate = k; if (clip) clip.v.playbackRate = k; }
       function hush() {   // the host leaves: button, Escape, another caption, a note, the lift or the end of the talk
         if (!sayBox.hidden) sayBox.hidden = true; room.classList.remove('is-told'); if (!guide) return; const g = guide; guide = null; voice.pause(); speed(1); askLabel();
-        if (g.fig) { [g.fig.m, g.fig.sh].forEach(dropMesh); g.fig.t.dispose(); if (g.was !== paused && clip && clip.live) pause(g.was); } wake();
+        if (g.fig) { [g.fig.m, g.fig.sh].forEach(dropMesh); g.fig.t.dispose(); if (g.was !== paused && clip) pause(g.was); } wake();
       }
       on(askBtn, 'click', ask); on(voice, 'ended', () => { if (guide && guide.fig) hush(); });
       on(document, 'visibilitychange', () => { if (!guide || !guide.fig) return; if (document.hidden) voice.pause(); else voice.play().catch(hush); });
-      on(document, 'visibilitychange', () => { if (!clip || !clip.live) return; if (document.hidden) clip.v.pause(); else if (!paused && self.open) { clip.v.play().catch(() => {}); wake(); } });
-      async function loadClip(s, k) {   // whole file first (Safari will not stream from every server); until then the still picture stays
-        if (clips[k]) { startClip(k); return; }
-        const n = notes[s]; if (!n.box) return;
-        const [blob, mk] = await Promise.all([fetch(url('ao-' + s + '-' + k + '.mp4')).then(r => { if (!r.ok) throw new Error('clip ' + r.status); return r.blob(); }), image(url('ao-' + s + '-' + k + '-mask.webp'))]);
-        if (!alive || s !== suite || clips[k] || !mesh) return;
-        const v_ = document.createElement('video'), src = URL.createObjectURL(new Blob([blob], { type: 'video/mp4' })); v_.muted = true; v_.playsInline = true; v_.loop = true; v_.preload = 'auto'; v_.src = src;
-        await new Promise((res, rej) => { v_.onloadeddata = res; v_.onerror = () => rej(new Error('clip not playable')); v_.load(); }); if (!alive || s !== suite || !mesh) { URL.revokeObjectURL(src); return; }
-        const t = new T.VideoTexture(v_); t.minFilter = t.magFilter = T.LinearFilter; t.generateMipmaps = false;
-        clips[k] = { v: v_, t, m: texture(T, mk), url: src, w: 0, live: false }; startClip(k);
+      async function sharpen(s, k) {   // the double-density front and the light of this time of day
+        const [f, l] = await Promise.all([tiles[k] ? null : image(url('ao-' + s + '-' + k + (small ? '-fs' : '-f') + '.webp')), light[k] ? null : image(url('ao-' + s + '-' + k + '-probe.png'))]); if (!alive || s !== suite || !mesh) return;
+        if (f && !tiles[k]) { tiles[k] = texture(T, f, true); mesh.material.uniforms[k === 'day' ? 'fb' : 'fa'].value = tiles[k]; } if (l && !light[k] && renderer.capabilities.isWebGL2) light[k] = makeLight(T, renderer, l); wake();
       }
-      function startClip(k) {
-        const c = clips[k], un = mesh.material.uniforms; if ((day ? 'day' : 'night') !== k) return;
-        if (clip && clip !== c && clip.live) c.v.currentTime = clip.v.currentTime; c.v.playbackRate = rate;
-        (k === 'day' ? un.vb : un.va).value = c.t; (k === 'day' ? un.mb : un.ma).value = c.m; clip = c; playBtn.hidden = false;
-        if (paused) { c.t.needsUpdate = true; c.live = true; pause(true); return; }
-        c.v.play().then(() => { c.live = true; wake(); }, () => { c.live = true; pause(true); });   // autoplay refused: the Play button is there
+      async function loadLive(s) {
+        if (live || !renderer.capabilities.isWebGL2) return;
+        const [h, z, lt] = await Promise.all([fetch(url('ao-' + s + '-live.bin')).then(unpack), image(url('ao-' + s + '-z.webp')), lutImg || image(url('ao-lut.png'))]); if (!alive || s !== suite || live || !mesh) return;
+        lutImg = lt; zTex = texture(T, z); live = makeLive(T, renderer, h, lt, zTex); const un = mesh.material.uniforms; un.sh.value = live.shadow; un.zt.value = zTex; un.sm.value = live.shadowM;
+        const v_ = makeClock(12); v_.playbackRate = rate; clip = { v: v_ }; scene.add(live.mesh); playBtn.hidden = false; if (paused) pause(true); else v_.play(); wake();
       }
-      const story = s => loadClip(s, day ? 'day' : 'night').catch(() => {});   // no clip: the room and its captions still explain the app
+      const story = s => { sharpen(s, day ? 'day' : 'night').catch(() => {}); loadLive(s).catch(() => {}); };   // no clip: the room and its captions still explain the app
       const pano = (s, w) => image(url('ao-' + s + '-' + w + (small ? '-s' : '') + '.webp'));
       async function load(a) {
         const s = a.suite, [img, dep] = await Promise.all([pano(s, day ? 'day' : 'night'), image(url('ao-' + s + '-depth.png'))]); if (!alive) return;
-        hush(); dropClips(); Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); suite = s; const nb = notes[s].box || [0, 0, 0, 0]; pics = {}; const k = day ? 'day' : 'night'; pics[k] = texture(T, img, true);
+        hush(); dropClips(); Object.values(pics).forEach(t => t.dispose()); dropMesh(mesh); suite = s; pics = {}; const k = day ? 'day' : 'night'; pics[k] = texture(T, img, true);
         const dp = depthOf(dep), mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { a: { value: pics.night || pics[k] }, b: { value: pics.day || pics[k] }, day: { value: day ? 1 : 0 },
-          va: { value: null }, vb: { value: null }, ma: { value: null }, mb: { value: null }, wa: { value: 0 }, wb: { value: 0 }, box: { value: new T.Vector4(nb[0], 1 - nb[3], nb[2], 1 - nb[1]) } },
-          extensions: { derivatives: true, shaderTextureLOD: true },
+          fa: { value: null }, fb: { value: null }, ta: { value: new T.Vector3() }, tb: { value: new T.Vector3() }, front: { value: new T.Vector4(...FRONT) }, sh: { value: null }, zt: { value: null }, sm: { value: new T.Matrix4() }, so: { value: 0 } },
+          extensions: { derivatives: true, shaderTextureLOD: true, fragDepth: renderer.capabilities.isWebGL2 },
           vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-          fragmentShader: `varying vec3 q;uniform sampler2D a,b,va,vb,ma,mb;uniform float day,wa,wb;uniform vec4 box;void main(){vec3 d=normalize(q);
+          fragmentShader: `varying vec3 q;uniform sampler2D a,b,fa,fb,sh,zt;uniform float day,so;uniform vec3 ta,tb;uniform vec4 front;uniform mat4 sm;void main(){vec3 d=normalize(q);
             vec2 v=vec2(atan(d.x,-d.z)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.1415927+.5),x=dFdx(v),y=dFdy(v);x.x-=floor(x.x+.5);y.x-=floor(y.x+.5);   // no line where the panorama closes
-            vec3 A=texture2DGradEXT(a,v,x,y).rgb,B=texture2DGradEXT(b,v,x,y).rgb;vec2 u=(v-box.xy)/(box.zw-box.xy);   // the moving part lies over the still one
-            if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){if(wa>0.)A=mix(A,texture2D(va,u).rgb,texture2D(ma,u).r*wa);if(wb>0.)B=mix(B,texture2D(vb,u).rgb,texture2D(mb,u).r*wb);}
-            B=mix(vec3(dot(B,vec3(.3,.59,.11))),B,.86)*vec3(.94,1.,1.1);B=pow(clamp(B,0.,1.),vec3(.68));   // daylight fills the room: brighter, less lamp-yellow; whites keep their detail
-            gl_FragColor=vec4(mix(A,B,day),1.);}` });
+            vec3 A=texture2DGradEXT(a,v,x,y).rgb,B=texture2DGradEXT(b,v,x,y).rgb;vec2 u=(v-front.xy)/front.zw,e=min(u,1.-u);   // the sharp front, blended in over its last few pixels
+            float w=smoothstep(0.,.01,min(e.x,e.y));if(w>0.){if(ta.z>0.)A=mix(A,texture2DGradEXT(fa,u,x/front.zw,y/front.zw).rgb,w*ta.z);if(tb.z>0.)B=mix(B,texture2DGradEXT(fb,u,x/front.zw,y/front.zw).rgb,w*tb.z);}
+            vec3 c=mix(A,B,day);
+            if(so>0.){vec3 P=q;if(w>0.){float z=texture2D(zt,u).r;if(z<.99)P=d*(z*5.2+.8);}   // soft shadow of the live things above this point: tight when they touch it, wide and faint when they float high
+              vec2 p=(sm*vec4(P,1.)).xy*.5+.5;float o=0.,r0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283;
+              for(int i=0;i<32;i++){float k=float(i),r=sqrt((k+.5)/32.)*.2,g=k*2.39996+r0;float h=texture2D(sh,p+vec2(cos(g),sin(g))*r/6.6).r-P.y;o+=h>.03&&h<1.3?pow(1.-h/1.3,2.)*(1.-smoothstep(.02+h*.35,.05+h*.55,r)):0.;}c*=1.-.62*so*o/32.;}
+            gl_FragColor=vec4(c,1.);${renderer.capabilities.isWebGL2 ? 'gl_FragDepthEXT=w>0.?1.:min(1.,gl_FragCoord.z+.002/max(dot(q,q),.1));' : ''}}` });   // this shell is coarse: in front, the live things are hidden by -z.webp instead
         mesh = gridMesh(T, 384, 192, (U, V_, P, i) => { const az = (U - .5) * 2 * Math.PI, el = Math.PI / 2 - V_ * Math.PI, d = .3 / Math.max(dp.d[Math.min(dp.h - 1, (V_ * dp.h) | 0) * dp.w + ((U * dp.w) | 0) % dp.w], .3 / 60); P[i] = Math.sin(az) * Math.cos(el) * d; P[i + 1] = Math.sin(el) * d; P[i + 2] = -Math.cos(az) * Math.cos(el) * d; }, mat);
         scene.add(mesh); dayNow = dayWant = day ? 1 : 0;
         const n = notes[s]; dots.textContent = '';

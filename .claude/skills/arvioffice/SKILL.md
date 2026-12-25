@@ -34,11 +34,14 @@ details and builds; Claude deploys. Mobile-first: every page must fit 390 px. Li
 **The landing hero (2026-12-24, "drastically better graphics, every room visitable, a wow effect"):** a path-traced building
 (Blender Cycles) you can walk into. Engine `theme/assets/lobby3d.js`; pictures `theme/assets/ao-*` are generated, never edited
 by hand: `Documents/CLAUDE/blender-studio/arvioffice/` (README there: rooms.py = the 14 suites and their notes, city.py = street
-and facade, render_all.sh, pack.py). After changing pictures bump `V` in lobby3d.js and `?v=` on the poster in the Landing
+and facade, live.py, pack_live.py, pack.py). After changing pictures bump `V` in lobby3d.js and `?v=` on the poster in the Landing
 template. A new app = a catalog entry + a room function + renders +
 a story + a host. **Stories** (user: "make it useful for explaining what the app is about"): each room acts out its app in three
 beats (stories.py, 12 s loop) beside three captions; **hosts** (user: "actor troop avatars explain it at a push of a button"):
-an Actor Troop character with voice and subtitles, the story follows their sentences (hosts.py). Every line must be a real
+an Actor Troop character with voice and subtitles, the story follows their sentences (hosts.py). **The mix** (user: "haziness looks really bad, sharpness is much better"): never
+play a room as video. Each room is a sharp Cycles still (`-<when>.webp` + the double-density front `-f.webp`) WITHOUT its moving
+objects; those are real geometry with recorded motion (`-live.bin`), drawn by `makeLive` in the room's own light (`-probe.png`),
+with Blender's film look (`ao-lut.png`) and hidden behind the still by its distances (`-z.webp`). Only the hosts are video. Every line must be a real
 feature. Sound only after the button; Pause / Stop always there; reduced motion plays only when pressed. RULE: nothing moves on scroll; the camera moves only when
 the visitor points, drags or clicks. The building's sizes in lobby3d.js (PITCH, FH, LOBBY, CAM, AIM, FOV) must match city.py
 and exterior.py.
